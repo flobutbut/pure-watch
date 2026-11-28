@@ -17,6 +17,7 @@
     setChoice,
     setPlacement,
     setRange,
+    setText,
     setTint,
     type CapablePart,
     type ChoiceSetting,
@@ -33,6 +34,7 @@
   import SettingGroup from '../kit/SettingGroup.svelte';
   import SettingRow from '../kit/SettingRow.svelte';
   import { CUSTOM } from './ColorField.svelte';
+  import TextRow from '../kit/TextRow.svelte';
   import TextureRow from './TextureRow.svelte';
   import TintRow from './TintRow.svelte';
 
@@ -138,6 +140,15 @@
         ? m.lacquered
         : undefined}
       onchange={(value) => onchange(setChoice(part, config, setting.id, value))}
+    />
+  {:else if setting.kind === 'text'}
+    <TextRow
+      label={m.rows[setting.id]}
+      value={setting.value}
+      maxLength={setting.maxLength}
+      empty={m.noText}
+      onchange={(value) => onchange(setText(part, config, setting.id, value))}
+      {oncommit}
     />
   {:else if setting.kind === 'range'}
     <RangeRow

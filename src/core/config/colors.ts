@@ -9,7 +9,7 @@ import { bezelLayout, type BezelLayout } from './bezel';
 import { lugJoin, type LugJoin } from './lugs';
 import { cleanDetails, type WatchDetails } from './details';
 import { subdialAppearance, reserveAppearance, ringAppearance } from './subdials';
-import { METAL_SHADE_COLORS, metalShadeColor, type MetalShade } from './metals';
+import { METAL_SHADES, metalShadeColor } from './metals';
 
 /** Pièces réglées dans le panneau latéral. */
 export type ColorTarget =
@@ -43,10 +43,12 @@ export interface ColorChoice {
   bezelLayout?: BezelLayout;
   color: HexColor | 'match';
   finish: string;
-  /** Cadran : matière, texture et brillance, réglées dans le même panneau que sa couleur. */
-  dialSurface?: Pick<WatchConfig['dial'], 'material' | 'texture' | 'gloss'>;
+  /** Cadran : matière, texture, brillance et texte, réglés dans le même panneau que sa couleur. */
+  dialSurface?: Pick<WatchConfig['dial'], 'material' | 'texture' | 'gloss' | 'text'>;
   /** Aiguilles : métal (teinte du nuancier) ou laque, réglés dans leur panneau. */
   handSurface?: Pick<WatchConfig['hands'], 'material' | 'metal'>;
+  /** Index : métal appliqué (teinte du nuancier), laque appliquée ou impression. */
+  indexSurface?: IndexSurface;
   /**
    * Chiffres et index : le même panneau règle aussi leur taille et leur distance au centre.
    * Pour les index, `size` est la longueur et `width` la largeur, réglées séparément.
@@ -62,21 +64,31 @@ export const NUMERAL_RADIUS_RANGE = { min: 0.6, max: 1.1 } as const;
 export const INDEX_LENGTH_RANGE = { min: 0.6, max: 1.6 } as const;
 export const INDEX_WIDTH_RANGE = { min: 0.6, max: 1.8 } as const;
 export const INDEX_RADIUS_RANGE = { min: 0.6, max: 1.1 } as const;
-export const INDEX_FINISHES = [
-  // Metal tones from the single metal palette (metals.ts), like the case and the hands.
-  { id: 'applied-polished', color: METAL_SHADE_COLORS.steel, name: 'polished' },
-  { id: 'applied-gold', color: METAL_SHADE_COLORS['gold-yellow'], name: 'gold' },
-  { id: 'applied-blued', color: METAL_SHADE_COLORS.blued, name: 'blued' },
-  { id: 'applied-black', color: METAL_SHADE_COLORS.black, name: 'black' },
-  { id: 'applied-lacquer', color: null, name: 'lacquer' },
-  { id: 'printed', color: null, name: 'printed' },
-] as const;
+/** Matières des index : métal appliqué, laque appliquée, ou impression. */
+export const INDEX_MATERIALS = ['metal', 'lacquer', 'print'] as const;
+
+/**
+ * Aspect d'un index en un seul choix (réglage heure par heure, repères horaires) : une teinte
+ * du nuancier pour le métal appliqué, ou la laque, ou l'impression.
+ */
+export const INDEX_ASPECTS = [...METAL_SHADES, 'lacquer', 'print'] as const;
+export type IndexAspect = (typeof INDEX_ASPECTS)[number];
+
+type IndexSurface = Pick<WatchConfig['dial']['indices'], 'material' | 'metal'>;
+
+export function indexAspect(indices: IndexSurface): IndexAspect {
+  return indices.material === 'metal' ? indices.metal : indices.material;
+}
+
+export function aspectSurface(aspect: IndexAspect): Partial<IndexSurface> {
+  return aspect === 'lacquer' || aspect === 'print'
+    ? { material: aspect }
+    : { material: 'metal', metal: aspect };
+}
 
 export function indexColor(config: WatchConfig): HexColor {
-  return (
-    INDEX_FINISHES.find((f) => f.id === config.dial.indices.finish)?.color ??
-    config.dial.indices.color
-  );
+  const { material, metal, color } = config.dial.indices;
+  return material === 'metal' ? metalShadeColor(metal) : color;
 }
 
 export function normalizeHex(value: string): HexColor | null {
@@ -94,16 +106,13 @@ export function handColor(config: WatchConfig): HexColor {
   return metalShadeColor(config.hands.metal);
 }
 
-/** Matière d'aiguille équivalente à une finition d'index appliqué (même matériau 3D). */
-export function indexHandSurface(finish: string): Pick<WatchConfig['hands'], 'material' | 'metal'> {
-  const metal: Record<string, MetalShade> = {
-    'applied-gold': 'gold-yellow',
-    'applied-blued': 'blued',
-    'applied-black': 'black',
-  };
-  return finish === 'applied-lacquer'
+/** Matière d'aiguille équivalente à un index appliqué (même matériau 3D). */
+export function indexHandSurface(
+  indices: IndexSurface,
+): Pick<WatchConfig['hands'], 'material' | 'metal'> {
+  return indices.material === 'lacquer'
     ? { material: 'lacquer', metal: 'steel' }
-    : { material: 'metal', metal: metal[finish] ?? 'steel' };
+    : { material: 'metal', metal: indices.metal };
 }
 
 export function colorChoice(config: WatchConfig, target: ColorTarget): ColorChoice {
@@ -146,7 +155,8 @@ function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice 
   if (target === 'indices')
     return {
       color: config.dial.indices.color,
-      finish: config.dial.indices.finish,
+      finish: '',
+      indexSurface: { material: config.dial.indices.material, metal: config.dial.indices.metal },
       lume: lumeChoice(config.dial.indices),
       layout: {
         size: config.dial.indices.indexLength,
@@ -175,6 +185,7 @@ function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice 
             material: config.dial.material,
             texture: config.dial.texture,
             gloss: config.dial.gloss,
+            text: config.dial.text,
           },
         }
       : {}),
@@ -288,7 +299,7 @@ function withBaseColorChoice(
         ...config.dial,
         indices: {
           ...config.dial.indices,
-          finish: choice.finish,
+          ...choice.indexSurface,
           color: choice.color === 'match' ? config.dial.indices.color : choice.color,
           ...withLume(choice.lume),
           ...(choice.layout

@@ -12,6 +12,7 @@ import {
   RING_SHAPE,
   RING_SHAPES,
 } from './dial-ring';
+import { METAL_SHADES } from './metals';
 
 const hex = z
   .string()
@@ -128,16 +129,8 @@ export const detailsSchema = z
         z
           .object({
             style: z.enum(INDEX_DESIGNS).optional(),
-            finish: z
-              .enum([
-                'applied-polished',
-                'applied-gold',
-                'applied-blued',
-                'applied-black',
-                'applied-lacquer',
-                'printed',
-              ])
-              .optional(),
+            material: z.enum(['metal', 'lacquer', 'print']).optional(),
+            metal: z.enum(METAL_SHADES).optional(),
             color: hex.optional(),
             indexLength: factor(0.6, 1.6).optional(),
             indexWidth: factor(0.6, 1.8).optional(),

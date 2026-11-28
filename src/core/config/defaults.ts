@@ -48,7 +48,8 @@ export const DEFAULT_CONFIG: Readonly<WatchConfig> = Object.freeze({
     chapterRingColor: 'match',
     indices: {
       style: 'baton',
-      finish: 'applied-polished',
+      material: 'metal',
+      metal: 'steel',
       lume: null,
       color: '#E8EBF0',
       ...DEFAULT_LUME,

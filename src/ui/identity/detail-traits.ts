@@ -9,7 +9,8 @@ import {
   dialSurface,
   indexAt,
 } from '../../core/config/details';
-import { indexColor } from '../../core/config/colors';
+import { indexAspect, indexColor } from '../../core/config/colors';
+import { indexAspectLabel } from '../colors/index-aspects';
 import { chapterMarkSpan, chapterTrackPosition } from '../../core/config/chapter-ring';
 import { indexHours, isDoubleIndex } from '../../core/config/numerals';
 import { hasIntrinsicColor } from '../../core/config/dial';
@@ -135,7 +136,7 @@ export function detailTraits(row: string, config: WatchConfig, locale: Locale): 
       const i = part.dial.indices;
       traits.push({
         label: `${m.individual} · ${hour} h`,
-        value: `${m.styles[i.style] ?? i.style} ; ${m.finishes[i.finish] ?? i.finish} ; ${m.length} ${percent(i.indexLength)} ; ${m.width} ${percent(i.indexWidth)} ; ${m.radius} ${percent(i.indexRadius)} ; ${i.lume ?? m.noLume}`,
+        value: `${m.styles[i.style] ?? i.style} ; ${indexAspectLabel(indexAspect(i), locale)} ; ${m.length} ${percent(i.indexLength)} ; ${m.width} ${percent(i.indexWidth)} ; ${m.radius} ${percent(i.indexRadius)} ; ${i.lume ?? m.noLume}`,
         swatch: indexColor(part),
       });
     }

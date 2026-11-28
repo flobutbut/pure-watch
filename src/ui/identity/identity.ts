@@ -10,7 +10,8 @@ import { detailTraits } from './detail-traits';
 import { CASE_DRAWINGS, caseConstruction, isCasePreset } from '../../core/config/case-construction';
 import { STRAP_LABELS } from '../colors/strap-settings';
 import { strapSettings } from '../../core/config/strap';
-import { handColor, indexColor, INDEX_FINISHES } from '../../core/config/colors';
+import { handColor, indexAspect, indexColor } from '../../core/config/colors';
+import { indexAspectLabel } from '../colors/index-aspects';
 import { hasLume, lumeChoice, lumePigment } from '../../core/config/lume';
 import { dateComplication } from '../../core/config/date';
 import { chronograph } from '../../core/config/chronograph';
@@ -22,7 +23,7 @@ import { dialRing } from '../../core/config/dial-ring';
 import { subdialStyle } from '../../core/config/subdial-style';
 import { SUBDIAL_HAND_LABELS } from '../colors/subdial-hand-labels';
 import { indexHours, numeralHours, numeralSystem } from '../../core/config/numerals';
-import { metalTint, numeralMaterial } from '../../core/config/material';
+import { numeralMaterial } from '../../core/config/material';
 import {
   chapterRingColor,
   effectiveDialColor,
@@ -183,14 +184,12 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
   }
   if (row.id === 'indices' && config.dial.indices.style !== 'none') {
     const { indexLength, indexWidth, indexRadius } = config.dial.indices;
-    const finish =
-      INDEX_FINISHES.find((item) => item.id === config.dial.indices.finish)?.name ?? 'polished';
     return [
       {
         label: all.lume.indexFinish,
-        value: finish === 'printed' ? all.lume.printed : (all.handFinish[finish] ?? finish),
+        value: indexAspectLabel(indexAspect(config.dial.indices), locale),
         swatch: indexColor(config),
-        metal: !['printed', 'lacquer'].includes(finish),
+        metal: config.dial.indices.material === 'metal',
       },
       { label: m.indexLength, value: share(indexLength, 'length') },
       { label: m.indexWidth, value: share(indexWidth, 'width') },
@@ -576,7 +575,7 @@ function numeralMaterialTraits<T>(
     return [
       {
         label,
-        value: `${all.handFinish[metalTint(material.metal).label]} · ${all.material.effects[material.effect]}`,
+        value: `${all.settings.metals[material.metal]} · ${all.material.effects[material.effect]}`,
         swatch: material.color,
         metal: true,
       },

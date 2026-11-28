@@ -2,7 +2,6 @@
   import { onMount, untrack } from 'svelte';
   import {
     colorChoice,
-    INDEX_FINISHES,
     handColor,
     normalizeHex,
     INDEX_RADIUS_RANGE,
@@ -22,7 +21,6 @@
   import type { NumeralSystem } from '../../core/config/numerals';
   import { REHAUT_FINISHES } from '../../core/config/rehaut';
   import type { WatchConfig } from '../../core/config/types';
-  import Button from '../kit/Button.svelte';
   import SegmentedControl from '../kit/SegmentedControl.svelte';
   import RestoreButton from '../kit/RestoreButton.svelte';
   import Sheet from '../sheet/Sheet.svelte';
@@ -101,6 +99,7 @@
   let cyclops = $state(initial.cyclops);
   let dialSurface = $state(initial.dialSurface);
   let handSurface = $state(initial.handSurface);
+  let indexSurface = $state(initial.indexSurface);
   /** Sous-cadrans et fond de réserve : des complications, avec leur impression et aiguille. */
   const miniTarget = $derived(target === 'subdials' || target === 'powerReserve');
   /** Surfaces à part du fond : matière, texture, couleur et effets propres (l'anneau en est une). */
@@ -144,7 +143,7 @@
         : target === 'bezel'
           ? hasBezelInsert(config)
           : target === 'indices'
-            ? (finish === 'printed' && !lume?.kind) || finish === 'applied-lacquer'
+            ? false
             : target === 'rehaut'
               ? finish === 'custom'
               : // Hands and seconds hand are described by their capabilities (PartSettings).
@@ -160,6 +159,7 @@
     ...(cyclops !== undefined ? { cyclops } : {}),
     ...(dialSurface ? { dialSurface } : {}),
     ...(handSurface ? { handSurface } : {}),
+    ...(indexSurface ? { indexSurface } : {}),
     color: matched ? 'match' : color,
     finish,
     ...(initial.layout
@@ -189,6 +189,7 @@
       choice.cyclops !== initial.cyclops ||
       JSON.stringify(choice.dialSurface) !== JSON.stringify(initial.dialSurface) ||
       JSON.stringify(choice.handSurface) !== JSON.stringify(initial.handSurface) ||
+      JSON.stringify(choice.indexSurface) !== JSON.stringify(initial.indexSurface) ||
       choice.graduationStyle !== initial.graduationStyle ||
       choice.rehautProfile !== initial.rehautProfile ||
       JSON.stringify(choice.markers) !== JSON.stringify(initial.markers) ||
@@ -250,6 +251,7 @@
     cyclops = initial.cyclops;
     dialSurface = initial.dialSurface;
     handSurface = initial.handSurface;
+    indexSurface = initial.indexSurface;
   }
   /**
    * Couleur de l'élément, selon le pattern `ColorField` : les modes « suivre une autre couleur »
@@ -301,6 +303,7 @@
     details = adopted.details ?? {};
     dialSurface = adopted.dialSurface;
     handSurface = adopted.handSurface;
+    indexSurface = adopted.indexSurface;
   }
   // An unfinished HEX entry is ignored: the last valid colour, still shown on the watch, is kept.
   /** Saves and closes, as a click beside the sheet does (also used by the arrow keys). */
@@ -503,15 +506,13 @@
     />
   {/if}
   {#if target === 'indices'}
-    <div class="finishes index-finishes" role="group" aria-label={t().lume.indexFinish}>
-      {#each INDEX_FINISHES as item (item.id)}
-        <Button aria-pressed={finish === item.id} onclick={() => (finish = item.id)}>
-          <span class="dot" style:--swatch={item.color ?? color} class:metal={item.color !== null}
-          ></span>
-          {item.name === 'printed' ? t().lume.printed : t().handFinish[item.name]}
-        </Button>
-      {/each}
-    </div>
+    <PartSettings
+      part="indices"
+      config={withColorChoice(config, target, choice)}
+      {presets}
+      oncommit={close}
+      onchange={adopt}
+    />
   {/if}
 
   {#if target === 'numerals'}
@@ -630,12 +631,6 @@
   .hand-lume {
     padding-top: 2px;
   }
-  .finishes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin: 0 0 20px;
-  }
   .script {
     margin: 0 0 22px;
   }
@@ -697,27 +692,5 @@
     justify-content: space-between;
     margin-top: 8px;
     color: var(--ink-soft);
-  }
-  @media (max-width: 759px) {
-    .finishes {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 5px;
-    }
-    .finishes :global(.button) {
-      flex-direction: column;
-      justify-content: center;
-      padding: 7px 3px;
-      gap: 5px;
-      font-size: var(--text-xs);
-      min-height: 58px;
-      line-height: 1.1;
-    }
-    .index-finishes {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .finishes {
-      margin-bottom: 14px;
-    }
   }
 </style>

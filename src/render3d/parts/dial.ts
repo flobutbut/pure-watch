@@ -463,7 +463,7 @@ export function buildIndices(
   // Longueur dans l'axe du rayon (Y de la forme), largeur en travers (X).
   const { indexLength: length, indexWidth: width, indexRadius: factor } = config.dial.indices;
   const luminous = hasLume(config.dial.indices);
-  const printed = config.dial.indices.finish === 'printed';
+  const printed = config.dial.indices.material === 'print';
   const units = new Map<
     string,
     {
@@ -564,7 +564,7 @@ export function buildIndices(
   const material =
     printed && luminous
       ? lib.luminous(config.dial.indices)
-      : config.dial.indices.finish === 'applied-polished'
+      : config.dial.indices.material === 'metal' && config.dial.indices.metal === 'steel'
         ? lib.polishedSteel()
         : lib.indexMaterial(config);
   const base = new THREE.Mesh(merged, material);

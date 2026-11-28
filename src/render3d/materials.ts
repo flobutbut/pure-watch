@@ -320,13 +320,13 @@ export class MaterialLibrary {
   }
 
   indexMaterial(config: WatchConfig): THREE.MeshStandardMaterial {
-    if (config.dial.indices.finish === 'printed') return this.matte(indexColor(config));
+    if (config.dial.indices.material === 'print') return this.matte(indexColor(config));
     return this.handMaterial(
       {
         ...config,
         hands: {
           ...config.hands,
-          ...indexHandSurface(config.dial.indices.finish),
+          ...indexHandSurface(config.dial.indices),
           color: config.dial.indices.color,
         },
       },

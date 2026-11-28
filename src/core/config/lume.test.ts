@@ -49,7 +49,9 @@ describe('matières et luminescence indépendantes', () => {
       const original = defaultConfig();
       const choice = {
         ...colorChoice(original, target),
-        finish: target === 'indices' ? 'applied-gold' : 'blued',
+        ...(target === 'indices'
+          ? { indexSurface: { material: 'metal' as const, metal: 'gold-yellow' as const } }
+          : { handSurface: { material: 'metal' as const, metal: 'blued' as const } }),
         lume: pigmentChoice(LUME_PIGMENTS[1]),
       };
       const next = withColorChoice(original, target, choice);
@@ -87,11 +89,11 @@ describe('matières et luminescence indépendantes', () => {
     const config = defaultConfig();
     const next = withColorChoice(config, 'indices', {
       ...colorChoice(config, 'indices'),
-      finish: 'printed',
+      indexSurface: { material: 'print', metal: 'steel' },
       color: '#123ABC',
     });
     expect(next.dial.indices).toMatchObject({
-      finish: 'printed',
+      material: 'print',
       color: '#123ABC',
       numeralColor: 'match',
       lume: null,

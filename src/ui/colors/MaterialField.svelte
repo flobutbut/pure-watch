@@ -54,7 +54,7 @@
     resolved.kind === 'lume'
       ? resolved.day
       : kind === 'metal'
-        ? metalTint(value.metal).color
+        ? metalTint(value.metal)!.color
         : resolved.color,
   );
   /** Une matière choisie repart de ses valeurs par défaut, sauf la teinte de métal. */
@@ -108,11 +108,11 @@
         <div class="choices tints" role="group" aria-label={t().material.metal}>
           {#each METAL_TINTS as tint (tint.id)}
             <Button
-              aria-pressed={metalTint(value.metal).id === tint.id}
+              aria-pressed={metalTint(value.metal)!.id === tint.id}
               onclick={() => onchange({ ...value, kind, metal: tint.id })}
             >
               <MaterialSwatch kind="metal" {effect} color={tint.color} />
-              {t().handFinish[tint.label]}
+              {t().settings.metals[tint.id]}
             </Button>
           {/each}
         </div>

@@ -147,6 +147,12 @@ Deux `SettingRow` toutes faites, pour les réglages qui ne sont pas des teintes 
 - **`RangeRow`** : la valeur au repos (« 40 % ») ; ouverte, son `RangeField`. Exemple : le
   fumé.
 
+### `TextRow`
+
+Une `SettingRow` de texte saisi : le texte au repos, « Aucun texte » s'il est vide ; ouverte,
+un champ limité à `maxLength` caractères, avec le compte. Entrée valide le panneau, comme le
+champ HEX. Exemples : marque et seconde ligne du cadran.
+
 ### `ChoiceGroup`
 
 Au-delà de quatre options, ou quand une option porte un aperçu (pastille de finition,
@@ -262,8 +268,8 @@ de ses valeurs par défaut, en gardant la teinte de métal et le pigment déjà 
 **Toute teinte de métal vient du nuancier** : acier, or jaune, or rose, acier bleui, noir.
 L'acier et les ors sont ceux du boîtier ; une pièce ne redéfinit pas sa propre teinte d'acier
 ou d'or. La finition (poli, satiné) distingue les surfaces par la rugosité, pas par la teinte.
-Aiguilles, index appliqués et chiffres en métal s'y réfèrent déjà ; la boucle et le bracelet
-métal suivront.
+Aiguilles, index appliqués et chiffres en métal s'y réfèrent, avec les mêmes noms
+(`settings.metals`) ; la boucle et le bracelet métal suivront.
 
 ### Panneau de pièce : `PartSettings` et capacités
 
@@ -300,6 +306,7 @@ dans `src/core/config/capabilities.ts` (sans interface, testé à part), et `Par
 | `choice` | `ChoiceRow`, libellés tirés de `settings[vocabulary]`, pastilles si `swatches` | Matière, brillance, surface d'une zone, teinte du métal |
 | `range` | `RangeRow` | Fumé |
 | `texture` | `TextureRow`, avec ses curseurs de motif | Texture du cadran |
+| `text` | `TextRow` | Marque, seconde ligne du cadran |
 
 `PartSettings` reçoit et rend une configuration entière (`onchange(config)`). Le panneau qui
 l'héberge garde l'aperçu, « Rétablir » et l'enregistrement à la fermeture.
@@ -320,7 +327,11 @@ Pièces migrées : la **piste des minutes** (`chapterRing`), puis le **cadran** 
 zones, **anneau** (`ring`), **sous-cadrans** (`subdials`) et **réserve** (`powerReserve`), puis
 les **aiguilles** (`hands` : matière, teinte du métal ou couleur de laque ; pigment et dessin
 en fin de panneau) et la **trotteuse** (`seconds` : « Comme les aiguilles » ou couleur libre,
-avec copie de la couleur du cadran). Une
+avec copie de la couleur du cadran), puis les **index** (`indices` : métal appliqué, laque
+appliquée ou impression ; teinte du nuancier, couleur de laque ou encre ; un imprimé
+luminescent prend la teinte de son pigment). Le cadran porte aussi sa **marque** et sa
+**seconde ligne** (section `marking`). Les réglages heure par heure et le panneau des repères
+horaires proposent les mêmes aspects d'index en un seul choix (`INDEX_ASPECTS`). Une
 zone commence par sa surface, « Aspect d'origine » (elle suit le cadran) ou « Personnalisée »
 (matière, texture et brillance propres). Les sources de teinte (`TINT_SOURCES`) et les
 libellés de `settings` sont partagés : une même source porte le même nom partout.

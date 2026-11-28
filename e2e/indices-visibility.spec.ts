@@ -19,7 +19,7 @@ test('un seul panneau conserve police, index et finitions à travers les disposi
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(link({ A: 6, E: 4, B: 'printed', ap: '#E8CC99' }));
+  await page.goto(link({ A: 6, E: 4, B: 'print', ap: '#E8CC99' }));
   await expect(page.locator('#boot')).toBeHidden({ timeout: 20_000 });
   await markersRow(page);
   await expect(page.getByRole('row', { name: 'Index', exact: true })).toHaveCount(0);
@@ -37,7 +37,7 @@ test('un seul panneau conserve police, index et finitions à travers les disposi
   );
   await page.getByRole('radio', { name: 'Points', exact: true }).click();
   await close(page);
-  expect(linkPayload(page.url())).toMatchObject({ A: 4, D: 2, E: 4, B: 'printed', ap: '#E8CC99' });
+  expect(linkPayload(page.url())).toMatchObject({ A: 4, D: 2, E: 4, B: 3, ap: '#E8CC99' });
   await page.getByRole('grid').focus();
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
@@ -60,7 +60,7 @@ test('le cadran par heure ajoute un chiffre, retire un repère et rétablit les 
 }, info) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(link({ D: 8, B: 'printed', O: [{ type: 'small-seconds', position: '6h' }] }));
+  await page.goto(link({ D: 8, B: 'print', O: [{ type: 'small-seconds', position: '6h' }] }));
   await expect(page.locator('#boot')).toBeHidden({ timeout: 20_000 });
   await markersRow(page);
   await expect(page.getByRole('grid')).toHaveAttribute(
@@ -136,7 +136,9 @@ test('les anciens index par heure restent modifiables et peuvent céder leur pla
   page,
 }) => {
   await page.goto(
-    link({ bf: { indices: { '12': { style: 'triangles', finish: 'applied-gold' } } } }),
+    link({
+      bf: { indices: { '12': { style: 'triangles', material: 'metal', metal: 'gold-yellow' } } },
+    }),
   );
   await expect(page.locator('#boot')).toBeHidden({ timeout: 20_000 });
   await markersRow(page);
@@ -152,7 +154,7 @@ test('les anciens index par heure restent modifiables et peuvent céder leur pla
   await close(page);
   expect(linkPayload(page.url())).toMatchObject({
     bf: {
-      indices: { '12': { style: 'triangles', finish: 'applied-gold' } },
+      indices: { '12': { style: 'triangles', material: 'metal', metal: 'gold-yellow' } },
       hourMarkers: { '12': 'numeral' },
     },
   });

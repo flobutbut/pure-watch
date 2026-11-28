@@ -6,7 +6,13 @@
     type WatchDetails,
     type IndexOverride,
   } from '../../core/config/details';
-  import { INDEX_FINISHES } from '../../core/config/colors';
+  import {
+    INDEX_ASPECTS,
+    aspectSurface,
+    indexAspect,
+    type IndexAspect,
+  } from '../../core/config/colors';
+  import { indexAspectLabel } from './index-aspects';
   import {
     hourMarkerAt,
     isDoubleIndex,
@@ -182,17 +188,24 @@
         />
         <ChoiceGroup
           label={m.finish}
-          value={current.finish ?? 'inherit'}
+          value={current.material
+            ? indexAspect({ material: current.material, metal: current.metal ?? 'steel' })
+            : 'inherit'}
           options={[
             { value: 'inherit', label: m.inherit },
-            ...INDEX_FINISHES.map((f) => ({ value: f.id, label: m.finishes[f.id] ?? f.id })),
+            ...INDEX_ASPECTS.map((aspect) => ({
+              value: aspect,
+              label: indexAspectLabel(aspect, i18n.locale),
+            })),
           ]}
-          onchange={(finish) =>
-            patch({
-              finish: finish === 'inherit' ? undefined : (finish as IndexOverride['finish']),
-            })}
+          onchange={(aspect) =>
+            patch(
+              aspect === 'inherit'
+                ? { material: undefined, metal: undefined }
+                : { metal: undefined, ...aspectSurface(aspect as IndexAspect) },
+            )}
         />
-        {#if ['applied-lacquer', 'printed'].includes(indices.finish)}<ColorField
+        {#if indices.material !== 'metal'}<ColorField
             {oncommit}
             {presets}
             label={m.color}

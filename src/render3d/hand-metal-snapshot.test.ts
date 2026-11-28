@@ -59,7 +59,14 @@ it.each(['applied-polished', 'applied-gold', 'applied-blued', 'applied-black', '
   (finish) => {
     const lib = new MaterialLibrary();
     const config = defaultConfig();
-    config.dial.indices.finish = finish;
+    // The former single finish, in the material and palette shade model.
+    const metal = {
+      'applied-gold': 'gold-yellow',
+      'applied-blued': 'blued',
+      'applied-black': 'black',
+    };
+    config.dial.indices.material = finish === 'applied-lacquer' ? 'lacquer' : 'metal';
+    config.dial.indices.metal = (metal as Record<string, 'gold-yellow'>)[finish] ?? 'steel';
     config.dial.indices.color = '#2F6BD8';
     expect(describe(lib.indexMaterial(config))).toMatchSnapshot();
     lib.dispose();

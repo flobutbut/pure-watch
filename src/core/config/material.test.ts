@@ -38,16 +38,16 @@ describe('matière des chiffres', () => {
 
   it('« Comme les index » reprend leur finition', () => {
     const config = withNumerals({ follow: 'indices' });
-    config.dial.indices.finish = 'applied-gold';
-    expect(numeralMaterial(config)).toMatchObject({ kind: 'metal', metal: 'gold' });
-    config.dial.indices.finish = 'applied-lacquer';
+    config.dial.indices.metal = 'gold-yellow';
+    expect(numeralMaterial(config)).toMatchObject({ kind: 'metal', metal: 'gold-yellow' });
+    config.dial.indices.material = 'lacquer';
     config.dial.indices.color = '#123456';
     expect(numeralMaterial(config)).toEqual({
       kind: 'ink',
       effect: 'varnished',
       color: '#123456',
     });
-    config.dial.indices.finish = 'printed';
+    config.dial.indices.material = 'print';
     config.dial.indices.lume = 'bgw9';
     expect(numeralMaterial(config)).toMatchObject({ kind: 'lume', pigment: 'bgw9' });
     config.dial.indices.lume = null;

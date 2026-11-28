@@ -455,7 +455,11 @@ const fr = {
       metal: 'Teinte du métal',
       lacquer: 'Couleur de la laque',
       seconds: 'Couleur de la trotteuse',
+      brand: 'Marque',
+      line2: 'Seconde ligne',
     },
+    /** Ligne de texte laissée vide. */
+    noText: 'Aucun texte',
     sources: {
       dialInk: 'Encre du cadran',
       ink: 'Comme l’encre',
@@ -471,6 +475,7 @@ const fr = {
     placements: { none: 'Aucun', zero: 'Repère de départ', quarters: 'Les quatre quarts' },
     materials: { metal: 'Métal coloré', 'mother-of-pearl': 'Nacre', oil: 'Huile' },
     handMaterials: { metal: 'Métal', lacquer: 'Laque' },
+    indexMaterials: { metal: 'Métal appliqué', lacquer: 'Laque appliquée', print: 'Imprimé' },
     metals: {
       steel: 'Acier',
       'gold-yellow': 'Or jaune',
@@ -930,7 +935,10 @@ const en: Messages = {
       metal: 'Metal tone',
       lacquer: 'Lacquer colour',
       seconds: 'Seconds hand colour',
+      brand: 'Brand',
+      line2: 'Second line',
     },
+    noText: 'No text',
     sources: {
       dialInk: 'Dial ink',
       ink: 'Like the ink',
@@ -945,6 +953,7 @@ const en: Messages = {
     placements: { none: 'None', zero: 'Starting marker', quarters: 'Four quarters' },
     materials: { metal: 'Coloured metal', 'mother-of-pearl': 'Mother-of-pearl', oil: 'Oil slick' },
     handMaterials: { metal: 'Metal', lacquer: 'Lacquer' },
+    indexMaterials: { metal: 'Applied metal', lacquer: 'Applied lacquer', print: 'Printed' },
     metals: {
       steel: 'Steel',
       'gold-yellow': 'Yellow gold',

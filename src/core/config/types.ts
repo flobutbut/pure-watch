@@ -11,6 +11,8 @@ import type { CaseConstruction } from './case-construction';
 import type { DialGloss, DialMaterial, DialTexture } from './dial-finishes';
 import type { MetalShade } from './metals';
 
+export type IndexMaterial = 'metal' | 'lacquer' | 'print';
+
 type Open<T extends string> = T | (string & {});
 
 export type HexColor = `#${string}`;
@@ -112,7 +114,9 @@ export interface DialConfig {
       | 'mixed-batons'
       | 'none'
     >;
-    finish: string;
+    /** Métal appliqué (teinte du nuancier), laque appliquée, ou impression. */
+    material: IndexMaterial;
+    metal: MetalShade;
     lume: string | null;
     color: HexColor;
     lumeColor: HexColor;

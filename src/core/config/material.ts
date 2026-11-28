@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { LUME_PIGMENTS, lumePigment, lumeChoice } from './lume';
 import { numeralColor } from './dial';
 import type { HexColor, WatchConfig } from './types';
-import { METAL_SHADE_COLORS } from './metals';
+import { METAL_SHADE_COLORS, METAL_SHADES, type MetalShade } from './metals';
 
 export const MATERIAL_KINDS = ['ink', 'metal', 'lume'] as const;
 export type MaterialKind = (typeof MATERIAL_KINDS)[number];
@@ -24,14 +24,9 @@ export const MATERIAL_EFFECTS = {
 export const ALL_MATERIAL_EFFECTS = ['matte', 'varnished', 'polished', 'brushed'] as const;
 export type MaterialEffect = (typeof ALL_MATERIAL_EFFECTS)[number];
 
-/** Teintes de métal : le même vocabulaire que les aiguilles et les index appliqués. */
-export const METAL_TINTS = [
-  { id: 'steel', color: METAL_SHADE_COLORS.steel, label: 'polished' },
-  { id: 'gold', color: METAL_SHADE_COLORS['gold-yellow'], label: 'gold' },
-  { id: 'blued', color: METAL_SHADE_COLORS.blued, label: 'blued' },
-  { id: 'black', color: METAL_SHADE_COLORS.black, label: 'black' },
-] as const;
-export type MetalTint = (typeof METAL_TINTS)[number]['id'];
+/** Teintes de métal : le nuancier unique, comme les aiguilles et les index appliqués. */
+export const METAL_TINTS = METAL_SHADES.map((id) => ({ id, color: METAL_SHADE_COLORS[id] }));
+export type MetalTint = MetalShade;
 
 const PIGMENT_IDS = LUME_PIGMENTS.map((pigment) => pigment.id) as [string, ...string[]];
 
@@ -42,7 +37,7 @@ export const materialSchema = z
     follow: z.literal('indices').optional(),
     kind: z.enum(MATERIAL_KINDS).optional(),
     effect: z.enum(ALL_MATERIAL_EFFECTS).optional(),
-    metal: z.enum(METAL_TINTS.map((tint) => tint.id) as [MetalTint, ...MetalTint[]]).optional(),
+    metal: z.enum(METAL_SHADES).optional(),
     lume: z.enum(PIGMENT_IDS).optional(),
   })
   .strict();
@@ -67,7 +62,7 @@ export function materialEffect(kind: MaterialKind, effect: string | undefined) {
 function resolve(settings: MaterialSettings, ink: HexColor, pigment?: string): ResolvedMaterial {
   const kind = settings.kind ?? 'ink';
   if (kind === 'metal') {
-    const tint = metalTint(settings.metal);
+    const tint = metalTint(settings.metal)!;
     return {
       kind,
       effect: materialEffect(kind, settings.effect) as 'polished' | 'brushed',
@@ -88,17 +83,11 @@ function resolve(settings: MaterialSettings, ink: HexColor, pigment?: string): R
 
 /** La matière des index, traduite en matière d'impression (« Comme les index »). */
 export function indexPrintMaterial(config: WatchConfig): MaterialSettings {
-  const { finish, lume } = config.dial.indices;
-  if (finish === 'printed')
+  const { material, metal, lume } = config.dial.indices;
+  if (material === 'print')
     return lume ? { kind: 'lume', lume: lumeChoice(config.dial.indices).kind ?? undefined } : {};
-  if (finish === 'applied-lacquer') return { kind: 'ink', effect: 'varnished' };
-  const metal: Record<string, MetalTint> = {
-    'applied-polished': 'steel',
-    'applied-gold': 'gold',
-    'applied-blued': 'blued',
-    'applied-black': 'black',
-  };
-  return { kind: 'metal', effect: 'polished', metal: metal[finish] ?? 'steel' };
+  if (material === 'lacquer') return { kind: 'ink', effect: 'varnished' };
+  return { kind: 'metal', effect: 'polished', metal };
 }
 
 /** Réglage des chiffres tel que l'interface le montre (valeurs par défaut comprises). */

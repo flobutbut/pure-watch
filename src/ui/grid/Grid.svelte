@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { metalTint, numeralMaterial } from '../../core/config/material';
+  import { numeralMaterial } from '../../core/config/material';
   import { lumePigment } from '../../core/config/lume';
   import type { RowDef } from '../../core/catalog/types';
   import type { WatchConfig } from '../../core/config/types';
@@ -448,7 +448,7 @@
     if (material.kind === 'lume') return lumePigment(material.pigment)?.name ?? '';
     if (material.kind === 'metal')
       return t().material.metalLabel(
-        t().handFinish[metalTint(material.metal).label]!,
+        t().settings.metals[material.metal],
         t().material.effects[material.effect]!,
       );
     return material.effect === 'varnished' ? t().material.varnish : null;

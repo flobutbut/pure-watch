@@ -6,7 +6,7 @@
  * Les pièces y entrent une à une. Celles qui n'y sont pas encore gardent leur panneau propre.
  */
 import { chapterRingColor, effectiveDialColor, hasIntrinsicColor } from './dial';
-import { handColor, normalizeHex } from './colors';
+import { INDEX_MATERIALS, handColor, normalizeHex } from './colors';
 import { METAL_SHADE_COLORS, METAL_SHADES } from './metals';
 
 import { dialSurface, type ChapterRingDetails, type DialSurface } from './details';
@@ -34,6 +34,7 @@ export const CAPABLE_PARTS = [
   'powerReserve',
   'hands',
   'seconds',
+  'indices',
 ] as const;
 export type CapablePart = (typeof CAPABLE_PARTS)[number];
 
@@ -92,7 +93,8 @@ export interface TintSetting {
 }
 
 /** Libellés des options d'un choix (`settings` dans messages.ts). */
-export type ChoiceVocabulary = 'materials' | 'handMaterials' | 'glosses' | 'links' | 'metals';
+export type ChoiceVocabulary =
+  'materials' | 'handMaterials' | 'indexMaterials' | 'glosses' | 'links' | 'metals';
 
 export interface ChoiceSetting {
   kind: 'choice';
@@ -127,7 +129,19 @@ export interface TextureSetting {
   ranges: readonly RangeSetting[];
 }
 
-export type Setting = TintSetting | ChoiceSetting | RangeSetting | TextureSetting;
+/** Texte saisi, imprimé sur la pièce (marque, seconde ligne du cadran). */
+export interface TextSetting {
+  kind: 'text';
+  id: 'brand' | 'line2';
+  section: SettingSection;
+  value: string;
+  maxLength: number;
+}
+
+/** Longueur d'une ligne de texte du cadran : elle tient entre le centre et la piste. */
+export const DIAL_TEXT_LENGTH = 32;
+
+export type Setting = TintSetting | ChoiceSetting | RangeSetting | TextureSetting | TextSetting;
 export type SettingId = Setting['id'];
 
 export interface PartCapabilities {
@@ -292,10 +306,19 @@ export function partCapabilities(part: CapablePart, config: WatchConfig): PartCa
       break;
     }
     case 'dial':
-      settings = surfaceSettings(config.dial, dialSurface(config), MAIN_TEXTURES, {
-        sources: [],
-        value: hex(config.dial.color),
-      });
+      settings = [
+        ...surfaceSettings(config.dial, dialSurface(config), MAIN_TEXTURES, {
+          sources: [],
+          value: hex(config.dial.color),
+        }),
+        ...(['brand', 'line2'] as const).map((id): TextSetting => ({
+          kind: 'text',
+          id,
+          section: 'marking',
+          value: config.dial.text[id],
+          maxLength: DIAL_TEXT_LENGTH,
+        })),
+      ];
       break;
     case 'ring':
     case 'subdials':
@@ -365,6 +388,41 @@ export function partCapabilities(part: CapablePart, config: WatchConfig): PartCa
       ];
       break;
     }
+    case 'indices': {
+      const indices = config.dial.indices;
+      settings = [
+        {
+          kind: 'choice',
+          id: 'material',
+          section: 'material',
+          value: indices.material,
+          options: INDEX_MATERIALS,
+          vocabulary: 'indexMaterials',
+        },
+      ];
+      if (indices.material === 'metal')
+        settings.push({
+          kind: 'choice',
+          id: 'metal',
+          section: 'tint',
+          value: indices.metal,
+          options: METAL_SHADES,
+          vocabulary: 'metals',
+          swatches: METAL_SHADE_COLORS,
+          metal: true,
+        });
+      // A luminous print takes its tone from the pigment, set further down the panel.
+      else if (indices.material === 'lacquer' || !indices.lume)
+        settings.push({
+          kind: 'tint',
+          id: indices.material === 'lacquer' ? 'lacquer' : 'ink',
+          section: 'tint',
+          sources: [],
+          value: hex(indices.color),
+          resolved: hex(indices.color),
+        });
+      break;
+    }
     case 'seconds': {
       const follows = config.hands.second.color === 'match';
       settings = [
@@ -403,7 +461,8 @@ function patchSurface(
     for (const [key, value] of Object.entries(patch)) if (value === undefined) delete surface[key];
     return { ...config, details: { ...config.details, dial: surface as DialSurface } };
   }
-  if (part === 'chapterRing' || part === 'hands' || part === 'seconds') return config;
+  if (part === 'chapterRing' || part === 'hands' || part === 'seconds' || part === 'indices')
+    return config;
   const section = SURFACE_SECTION[part];
   const own = config.details?.[section];
   const shown = own?.surface ?? surfaceAppearance(part, config).config.details?.dial ?? {};
@@ -447,6 +506,13 @@ export function setTint(
       return source ? config : { ...config, dial: { ...config.dial, color: hex(value) } };
     case 'hands':
       return source ? config : { ...config, hands: { ...config.hands, color: hex(value) } };
+    case 'indices':
+      return source
+        ? config
+        : {
+            ...config,
+            dial: { ...config.dial, indices: { ...config.dial.indices, color: hex(value) } },
+          };
     case 'seconds':
       return {
         ...config,
@@ -488,6 +554,11 @@ export function setChoice(
   if (part === 'chapterRing' || part === 'seconds') return config;
   if (part === 'dial') return { ...config, dial: { ...config.dial, [id]: value } };
   if (part === 'hands') return { ...config, hands: { ...config.hands, [id]: value } };
+  if (part === 'indices')
+    return {
+      ...config,
+      dial: { ...config.dial, indices: { ...config.dial.indices, [id]: value } },
+    };
   const section = SURFACE_SECTION[part];
   const own = { ...config.details?.[section] } as Record<string, unknown>;
   if (id === 'link') {
@@ -520,4 +591,16 @@ export function setRange(
 ): WatchConfig {
   const key = id === 'fume' ? 'fume' : id === 'size' ? 'grainSize' : 'grainDepth';
   return patchSurface(part, config, { [key]: value });
+}
+
+/** Texte imprimé : la marque ou la seconde ligne du cadran. */
+export function setText(
+  part: CapablePart,
+  config: WatchConfig,
+  id: TextSetting['id'],
+  value: string,
+): WatchConfig {
+  if (part !== 'dial') return config;
+  const text = value.slice(0, DIAL_TEXT_LENGTH);
+  return { ...config, dial: { ...config.dial, text: { ...config.dial.text, [id]: text } } };
 }

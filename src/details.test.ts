@@ -22,7 +22,13 @@ it('preserves every detail in a shared link without modifying historic links', (
     dial: { fume: 0.7, edgeColor: '#172C3B', grainSize: 0.7, grainDepth: 0.5 },
     rehaut: { ink: '#173445', accent: '#E58B42', accentAt: 'zero', labelSize: 1.2, lineWidth: 1.1 },
     indices: {
-      '12': { style: 'triangles', indexLength: 1.4, finish: 'applied-gold', lume: 'bgw9' },
+      '12': {
+        style: 'triangles',
+        indexLength: 1.4,
+        material: 'metal',
+        metal: 'gold-yellow',
+        lume: 'bgw9',
+      },
       '3': { style: 'dots', lume: null },
     },
     reserve: {

@@ -82,7 +82,7 @@ describe('free colours', () => {
     // Index controls remain independent of numeral and dial colors.
     const indices = withColorChoice(config, 'indices', {
       color: '#D7262E',
-      finish: config.dial.indices.finish,
+      finish: '',
       layout: { size: 1.2, width: 0.7, radius: 0.8 },
     });
     expect(indices.dial.indices).toMatchObject({

@@ -27,6 +27,10 @@ import { V1_PREFIX, V2_PREFIX, decodeLinkPayload, encodeLinkPayload } from './li
 const FROZEN_DIAL = Object.fromEntries(
   Object.entries(frozenDefaults.dial).filter(([key]) => key !== 'finish'),
 ) as Omit<typeof frozenDefaults.dial, 'finish'>;
+// The single index finish too.
+const FROZEN_INDICES = Object.fromEntries(
+  Object.entries(frozenDefaults.dial.indices).filter(([key]) => key !== 'finish'),
+) as Omit<typeof frozenDefaults.dial.indices, 'finish'>;
 // Likewise the single hand finish became a material and a metal shade (November 2026).
 const FROZEN_HANDS = Object.fromEntries(
   Object.entries(frozenDefaults.hands).filter(([key]) => key !== 'finish'),
@@ -55,7 +59,9 @@ const V1_DEFAULTS = {
     size: 'open',
     chapterRingColor: 'match',
     indices: {
-      ...frozenDefaults.dial.indices,
+      ...FROZEN_INDICES,
+      material: 'metal',
+      metal: 'steel',
       color: '#E8EBF0',
       ...DEFAULT_LUME,
       numeralSystem: 'arabic',
@@ -213,7 +219,7 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     dive: 9,
     'mixed-batons': 10,
   }),
-  B: field('dial.indices.finish'),
+  B: field('dial.indices.material', id, { metal: 1, lacquer: 2, print: 3 }),
   C: field('dial.indices.lume', text.nullable()),
   D: field('dial.indices.numerals', id, {
     none: 1,
@@ -348,6 +354,13 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
   be: field('dial.chapterRingColor', z.union([hex, z.literal('match')])),
   bf: field('details', detailsSchema),
   bk: field('dial.gloss', id, { matte: 1, satin: 2, gloss: 3 }),
+  bm: field('dial.indices.metal', z.enum(METAL_SHADES), {
+    steel: 1,
+    'gold-yellow': 2,
+    'gold-rose': 3,
+    blued: 4,
+    black: 5,
+  }),
   bl: field('hands.metal', z.enum(METAL_SHADES), {
     steel: 1,
     'gold-yellow': 2,

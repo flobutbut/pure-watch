@@ -7,6 +7,7 @@ import {
   setChoice,
   setPlacement,
   setRange,
+  setText,
   setTint,
   type TintSetting,
 } from './capabilities';
@@ -16,7 +17,7 @@ import { chapterRingColor } from './dial';
 describe('capacités des pièces', () => {
   it('reconnaît les pièces décrites et elles seules', () => {
     for (const part of CAPABLE_PARTS) expect(isCapablePart(part)).toBe(true);
-    expect(isCapablePart('indices')).toBe(false);
+    expect(isCapablePart('strap')).toBe(false);
   });
 
   it('range toujours les zones dans l’ordre canonique des sections', () => {
@@ -83,7 +84,15 @@ const ids = (part: Parameters<typeof partCapabilities>[0], config = defaultConfi
 
 describe('cadran', () => {
   it('propose matière, teinte, fumé, texture et brillance, dans cet ordre', () => {
-    expect(ids('dial')).toEqual(['material', 'color', 'fume', 'texture', 'gloss']);
+    expect(ids('dial')).toEqual([
+      'material',
+      'color',
+      'fume',
+      'texture',
+      'gloss',
+      'brand',
+      'line2',
+    ]);
   });
 
   it('change de texture en gardant la teinte et la brillance', () => {
@@ -104,14 +113,23 @@ describe('cadran', () => {
       'material',
       'oil',
     );
-    expect(ids('dial', config)).toEqual(['material', 'color']);
+    expect(ids('dial', config)).toEqual(['material', 'color', 'brand', 'line2']);
     expect(partCapabilities('dial', config).settings[1]).toMatchObject({ fixed: true });
     expect(setChoice('dial', config, 'material', 'metal').dial.color).toBe('#19476B');
   });
 
   it('le fumé fait apparaître le bord, automatique puis choisi', () => {
     let config = setRange('dial', defaultConfig(), 'fume', 0.6);
-    expect(ids('dial', config)).toEqual(['material', 'color', 'fume', 'edge', 'texture', 'gloss']);
+    expect(ids('dial', config)).toEqual([
+      'material',
+      'color',
+      'fume',
+      'edge',
+      'texture',
+      'gloss',
+      'brand',
+      'line2',
+    ]);
     config = setTint('dial', config, 'edge', '#330000');
     expect(config.details?.dial).toEqual({ fume: 0.6, edgeColor: '#330000' });
   });
@@ -170,5 +188,35 @@ describe('aiguilles', () => {
     expect(seconds!.copies).toEqual([{ from: 'dial', color: '#111317' }]);
     expect(setTint('seconds', config, 'seconds', '#f0561d').hands.second.color).toBe('#F0561D');
     expect(setTint('seconds', config, 'seconds', 'hands').hands.second.color).toBe('match');
+  });
+});
+
+describe('texte du cadran', () => {
+  it('saisit la marque et la seconde ligne, dans la longueur permise', () => {
+    let config = setText('dial', defaultConfig(), 'brand', 'Épure');
+    config = setText('dial', config, 'line2', 'Automatique · fait main · série limitée 001');
+    expect(config.dial.text.brand).toBe('Épure');
+    expect(config.dial.text.line2).toHaveLength(32);
+    const brand = partCapabilities('dial', config).settings.find((s) => s.id === 'brand');
+    expect(brand).toMatchObject({ kind: 'text', section: 'marking', value: 'Épure' });
+  });
+});
+
+describe('index', () => {
+  it('proposent métal appliqué, laque ou impression, chacun avec sa teinte', () => {
+    expect(ids('indices')).toEqual(['material', 'metal']);
+    let config = setChoice('indices', defaultConfig(), 'metal', 'gold-rose');
+    expect(config.dial.indices).toMatchObject({ material: 'metal', metal: 'gold-rose' });
+    config = setChoice('indices', config, 'material', 'lacquer');
+    expect(ids('indices', config)).toEqual(['material', 'lacquer']);
+    config = setChoice('indices', config, 'material', 'print');
+    expect(ids('indices', config)).toEqual(['material', 'ink']);
+    expect(setTint('indices', config, 'ink', '#123abc').dial.indices.color).toBe('#123ABC');
+  });
+
+  it('un index imprimé luminescent prend la teinte de son pigment', () => {
+    const config = setChoice('indices', defaultConfig(), 'material', 'print');
+    config.dial.indices.lume = 'c3';
+    expect(ids('indices', config)).toEqual(['material']);
   });
 });
