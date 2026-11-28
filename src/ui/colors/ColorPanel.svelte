@@ -2,7 +2,6 @@
   import { onMount, untrack } from 'svelte';
   import {
     colorChoice,
-    HAND_FINISHES,
     INDEX_FINISHES,
     handColor,
     normalizeHex,
@@ -101,6 +100,7 @@
   let complications = $state(initialComplications);
   let cyclops = $state(initial.cyclops);
   let dialSurface = $state(initial.dialSurface);
+  let handSurface = $state(initial.handSurface);
   /** Sous-cadrans et fond de réserve : des complications, avec leur impression et aiguille. */
   const miniTarget = $derived(target === 'subdials' || target === 'powerReserve');
   /** Surfaces à part du fond : matière, texture, couleur et effets propres (l'anneau en est une). */
@@ -147,7 +147,8 @@
             ? (finish === 'printed' && !lume?.kind) || finish === 'applied-lacquer'
             : target === 'rehaut'
               ? finish === 'custom'
-              : target !== 'hands' || finish === 'lacquer',
+              : // Hands and seconds hand are described by their capabilities (PartSettings).
+                target !== 'hands' && target !== 'seconds',
   );
   const choice = $derived<ColorChoice>({
     details,
@@ -158,6 +159,7 @@
     ...(complicationTarget ? { complications } : {}),
     ...(cyclops !== undefined ? { cyclops } : {}),
     ...(dialSurface ? { dialSurface } : {}),
+    ...(handSurface ? { handSurface } : {}),
     color: matched ? 'match' : color,
     finish,
     ...(initial.layout
@@ -186,6 +188,7 @@
     JSON.stringify(complications) !== JSON.stringify(initialComplications) ||
       choice.cyclops !== initial.cyclops ||
       JSON.stringify(choice.dialSurface) !== JSON.stringify(initial.dialSurface) ||
+      JSON.stringify(choice.handSurface) !== JSON.stringify(initial.handSurface) ||
       choice.graduationStyle !== initial.graduationStyle ||
       choice.rehautProfile !== initial.rehautProfile ||
       JSON.stringify(choice.markers) !== JSON.stringify(initial.markers) ||
@@ -246,13 +249,14 @@
     complications = initialComplications;
     cyclops = initial.cyclops;
     dialSurface = initial.dialSurface;
+    handSurface = initial.handSurface;
   }
   /**
    * Couleur de l'élément, selon le pattern `ColorField` : les modes « suivre une autre couleur »
    * puis « Couleur libre ». Les éléments sans mode n'ont que le sélecteur, quand leur finition
    * laisse la couleur libre.
    */
-  const linkable = $derived(target === 'seconds' || target === 'numerals');
+  const linkable = $derived(target === 'numerals');
   const colorModes = $derived(
     target === 'rehaut'
       ? REHAUT_FINISHES.map((item) => ({ value: item.id, label: t().rehautFinish[item.id]! }))
@@ -260,7 +264,7 @@
         ? [
             {
               value: 'match',
-              label: target === 'seconds' ? t().colors.matchHands : t().colors.dialInk,
+              label: t().colors.dialInk,
             },
             { value: CUSTOM, label: t().colors.custom },
           ]
@@ -268,16 +272,14 @@
   );
   const colorMode = $derived(target === 'rehaut' ? finish : matched ? 'match' : CUSTOM);
   const colorMatches = $derived(
-    target === 'seconds'
-      ? [{ label: t().colors.dialColor, color: effectiveDialColor(config.dial) }]
-      : linkable
-        ? [
-            { label: t().colors.handsColor, color: handColor(config) },
-            ...(config.hands.second.style !== 'none' && config.hands.second.color !== 'match'
-              ? [{ label: t().colors.secondsColor, color: targetColor(config, 'seconds') }]
-              : []),
-          ]
-        : [],
+    linkable
+      ? [
+          { label: t().colors.handsColor, color: handColor(config) },
+          ...(config.hands.second.style !== 'none' && config.hands.second.color !== 'match'
+            ? [{ label: t().colors.secondsColor, color: targetColor(config, 'seconds') }]
+            : []),
+        ]
+      : [],
   );
   function chooseMode(mode: string) {
     if (target === 'rehaut') finish = mode as typeof finish;
@@ -298,6 +300,7 @@
     graduationStyle = adopted.graduationStyle;
     details = adopted.details ?? {};
     dialSurface = adopted.dialSurface;
+    handSurface = adopted.handSurface;
   }
   // An unfinished HEX entry is ignored: the last valid colour, still shown on the watch, is kept.
   /** Saves and closes, as a click beside the sheet does (also used by the arrow keys). */
@@ -427,12 +430,25 @@
       {/snippet}
     </PartSettings>
   {/if}
-  {#if handLayout}
-    <HandSettings
-      value={handLayout}
-      baseStyle={config.hands.set}
-      onchange={(value) => (handLayout = value)}
-    />
+  {#if target === 'hands' || target === 'seconds'}
+    {@const watch = withColorChoice(config, target, choice)}
+    <PartSettings part={target} config={watch} {presets} oncommit={close} onchange={adopt}>
+      {#snippet design()}
+        <!-- Canonical order: the pigment, then the drawing and dimensions of the hands. -->
+        {#if lume && target === 'hands'}
+          <div class="hand-lume">
+            <LumeControls value={lume} onchange={(value) => (lume = value)} {night} {onnight} />
+          </div>
+        {/if}
+        {#if handLayout}
+          <HandSettings
+            value={handLayout}
+            baseStyle={config.hands.set}
+            onchange={(value) => (handLayout = value)}
+          />
+        {/if}
+      {/snippet}
+    </PartSettings>
   {/if}
   {#if bezelLayout}
     <BezelSettings value={bezelLayout} {config} onchange={(value) => (bezelLayout = value)} />
@@ -486,23 +502,6 @@
       }}
     />
   {/if}
-  {#if target === 'hands'}
-    <p class="settings-heading">{t().colors.handsFinish}</p>
-    <div class="finishes" role="group" aria-label={t().colors.handsFinish}>
-      {#each HAND_FINISHES as item (item.id)}
-        <Button
-          aria-pressed={finish === item.id}
-          onclick={() => {
-            finish = item.id;
-          }}
-        >
-          <span class="dot" style:--swatch={item.color ?? color} class:metal={item.id !== 'lacquer'}
-          ></span>{t().handFinish[item.id]}
-        </Button>
-      {/each}
-    </div>
-  {/if}
-
   {#if target === 'indices'}
     <div class="finishes index-finishes" role="group" aria-label={t().lume.indexFinish}>
       {#each INDEX_FINISHES as item (item.id)}
@@ -513,10 +512,6 @@
         </Button>
       {/each}
     </div>
-  {/if}
-
-  {#if target === 'seconds'}
-    <div class="element-color">{@render elementColor()}</div>
   {/if}
 
   {#if target === 'numerals'}
@@ -596,10 +591,8 @@
     />
   {/if}
 
-  {#if lume}
-    <div class:hand-lume={target === 'hands'}>
-      <LumeControls value={lume} onchange={(value) => (lume = value)} {night} {onnight} />
-    </div>
+  {#if lume && target !== 'hands'}
+    <LumeControls value={lume} onchange={(value) => (lume = value)} {night} {onnight} />
   {/if}
   {#if target === 'indices'}
     <IndexOverrides
@@ -634,17 +627,8 @@
 </Sheet>
 
 <style>
-  .settings-heading {
-    font-size: var(--text-m);
-    font-weight: 600;
-    margin: 8px 0 10px;
-    border-top: 1px solid var(--control-line);
-    padding-top: 20px;
-  }
   .hand-lume {
-    border-top: 1px solid var(--control-line);
-    padding-top: 20px;
-    margin-top: 20px;
+    padding-top: 2px;
   }
   .finishes {
     display: flex;
@@ -652,12 +636,8 @@
     gap: 7px;
     margin: 0 0 20px;
   }
-  .element-color,
   .script {
     margin: 0 0 22px;
-  }
-  .element-color:last-child {
-    margin-bottom: 0;
   }
   .layout {
     display: grid;
@@ -736,8 +716,7 @@
     .index-finishes {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .finishes,
-    .element-color {
+    .finishes {
       margin-bottom: 14px;
     }
   }

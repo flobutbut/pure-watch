@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { linkPayload } from './link';
+import { openRow } from './hex';
 
 const link = (payload: object) =>
   `/#v1.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
@@ -23,7 +24,8 @@ test('le lien suit les choix, se recharge et se partage dans un autre onglet', a
   await page.keyboard.press('ArrowRight');
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-seconds-arrow');
   await page.getByRole('button', { name: 'Couleur de la trotteuse', exact: true }).click();
-  await page.getByRole('radio', { name: 'Assortie aux aiguilles' }).click();
+  await openRow(page, 'Couleur de la trotteuse');
+  await page.getByRole('radio', { name: 'Comme les aiguilles' }).click();
   await page.getByRole('button', { name: 'Fermer les couleurs', exact: true }).click();
   const shared = page.url();
   await page.reload();
@@ -32,7 +34,8 @@ test('le lien suit les choix, se recharge et se partage dans un autre onglet', a
   await page.keyboard.press('ArrowDown');
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-seconds-arrow');
   await page.getByRole('button', { name: 'Couleur de la trotteuse', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Assortie aux aiguilles' })).toHaveAttribute(
+  await openRow(page, 'Couleur de la trotteuse');
+  await expect(page.getByRole('radio', { name: 'Comme les aiguilles' })).toHaveAttribute(
     'aria-checked',
     'true',
   );

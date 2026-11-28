@@ -15,6 +15,7 @@ import { LUG_JOINS } from './lugs';
 import { caseConstruction, casePreset, type CaseConstruction } from './case-construction';
 import { detailsSchema, cleanDetails } from './details';
 import { DIAL_TEXTURE_IDS } from './dial-finishes';
+import { METAL_SHADES } from './metals';
 import { V1_PREFIX, V2_PREFIX, decodeLinkPayload, encodeLinkPayload } from './link-codec';
 
 // Wire defaults and identifiers are immutable for v1; link format 2 reuses them as they are.
@@ -26,6 +27,10 @@ import { V1_PREFIX, V2_PREFIX, decodeLinkPayload, encodeLinkPayload } from './li
 const FROZEN_DIAL = Object.fromEntries(
   Object.entries(frozenDefaults.dial).filter(([key]) => key !== 'finish'),
 ) as Omit<typeof frozenDefaults.dial, 'finish'>;
+// Likewise the single hand finish became a material and a metal shade (November 2026).
+const FROZEN_HANDS = Object.fromEntries(
+  Object.entries(frozenDefaults.hands).filter(([key]) => key !== 'finish'),
+) as Omit<typeof frozenDefaults.hands, 'finish'>;
 const V1_DEFAULTS = {
   ...frozenDefaults,
   case: {
@@ -63,7 +68,9 @@ const V1_DEFAULTS = {
     },
   },
   hands: {
-    ...frozenDefaults.hands,
+    ...FROZEN_HANDS,
+    material: 'metal',
+    metal: 'steel',
     color: '#E8EBF0',
     ...DEFAULT_LUME,
     hour: { style: 'match', length: 1, width: 1 },
@@ -253,7 +260,7 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     skeleton: 11,
     cathedral: 12,
   }),
-  J: field('hands.finish'),
+  J: field('hands.material', id, { metal: 1, lacquer: 2 }),
   K: field('hands.lume', text.nullable()),
   L: field('hands.second.style', id, {
     thin: 1,
@@ -341,6 +348,13 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
   be: field('dial.chapterRingColor', z.union([hex, z.literal('match')])),
   bf: field('details', detailsSchema),
   bk: field('dial.gloss', id, { matte: 1, satin: 2, gloss: 3 }),
+  bl: field('hands.metal', z.enum(METAL_SHADES), {
+    steel: 1,
+    'gold-yellow': 2,
+    'gold-rose': 3,
+    blued: 4,
+    black: 5,
+  }),
   bg: field('strap.length', z.enum(['short', 'standard', 'long'])),
   bh: field('strap.taperMm', z.number().finite().min(0).max(6)),
   bi: field('strap.buckleFinish', z.enum(['case', 'steel', 'gold-yellow', 'gold-rose', 'black'])),

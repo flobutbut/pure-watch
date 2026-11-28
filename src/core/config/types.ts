@@ -9,6 +9,7 @@
 import type { WatchDetails } from './details';
 import type { CaseConstruction } from './case-construction';
 import type { DialGloss, DialMaterial, DialTexture } from './dial-finishes';
+import type { MetalShade } from './metals';
 
 type Open<T extends string> = T | (string & {});
 
@@ -176,8 +177,10 @@ export interface HandsConfig {
   hour: HandAdjustment;
   minute: HandAdjustment;
   set: string;
-  finish: string;
-  /** Couleur conservée pour la finition laquée, indépendamment des métaux. */
+  /** Métal, dans une teinte du nuancier, ou laque, dans une couleur libre. */
+  material: 'metal' | 'lacquer';
+  metal: MetalShade;
+  /** Couleur de la laque, conservée quand les aiguilles sont en métal. */
   color: HexColor;
   lume: string | null;
   lumeColor: HexColor;

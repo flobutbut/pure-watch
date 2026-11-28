@@ -4,7 +4,6 @@ import { parseCatalog } from '../catalog/load';
 import { defaultConfig } from './defaults';
 import {
   colorChoice,
-  HAND_FINISHES,
   hexToHsv,
   hsvToHex,
   normalizeHex,
@@ -12,6 +11,7 @@ import {
   withColorChoice,
 } from './colors';
 import { decodeConfigHash, encodeConfigHash } from './url';
+import { METAL_SHADE_COLORS, METAL_SHADES } from './metals';
 
 describe('free colours', () => {
   it('normalizes six- and three-digit codes, rejects malformed input', () => {
@@ -41,12 +41,19 @@ describe('free colours', () => {
     const dial = withColorChoice(config, 'dial', { color: '#123ABC', finish: 'lacquer' });
     expect(dial.hands).toBe(config.hands);
     expect(config.dial.color).toBe('#111317');
-    const hands = withColorChoice(dial, 'hands', { color: '#C92750', finish: 'lacquer' });
+    const hands = withColorChoice(dial, 'hands', {
+      color: '#C92750',
+      finish: '',
+      handSurface: { material: 'lacquer', metal: 'steel' },
+    });
     expect(hands.dial).toBe(dial.dial);
     expect(hands.hands.second).toBe(config.hands.second);
     const seconds = withColorChoice(hands, 'seconds', { color: 'match', finish: '' });
     expect(targetColor(seconds, 'seconds')).toBe('#C92750');
-    expect(colorChoice(seconds, 'hands')).toMatchObject({ color: '#C92750', finish: 'lacquer' });
+    expect(colorChoice(seconds, 'hands')).toMatchObject({
+      color: '#C92750',
+      handSurface: { material: 'lacquer', metal: 'steel' },
+    });
   });
   it('numerals follow the print ink until a tint is chosen, and can return to it', () => {
     const config = defaultConfig();
@@ -91,14 +98,21 @@ describe('free colours', () => {
     const catalog = parseCatalog(rawCatalog);
     expect(decodeConfigHash('#v1.e30', catalog).config.hands.color).toBe('#E8EBF0');
     expect(encodeConfigHash(defaultConfig())).toBe('#2');
-    for (const finish of HAND_FINISHES) {
+    const surfaces = [
+      ...METAL_SHADES.map((metal) => ({ material: 'metal' as const, metal })),
+      { material: 'lacquer' as const, metal: 'steel' as const },
+    ];
+    for (const handSurface of surfaces) {
       const config = withColorChoice(defaultConfig(), 'hands', {
         color: '#A17FC3',
-        finish: finish.id,
+        finish: '',
+        handSurface,
       });
       config.hands.second.color = 'match';
       expect(decodeConfigHash(encodeConfigHash(config), catalog)).toEqual({ config, notice: '' });
-      if (finish.color) expect(targetColor(config, 'seconds')).toBe(finish.color);
+      expect(targetColor(config, 'seconds')).toBe(
+        handSurface.material === 'lacquer' ? '#A17FC3' : METAL_SHADE_COLORS[handSurface.metal],
+      );
     }
   });
 

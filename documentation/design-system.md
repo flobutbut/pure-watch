@@ -139,9 +139,11 @@ La **ligne de réglage** : la forme de tout réglage d'une pièce dans un pannea
 Deux `SettingRow` toutes faites, pour les réglages qui ne sont pas des teintes :
 
 - **`ChoiceRow`** : la valeur choisie au repos ; ouverte, une `SegmentedControl` jusqu'à
-  quatre options, un `ChoiceGroup` au-delà. `summary` remplace la valeur lue au repos quand
-  elle dit plus que l'option (« Brillant · laqué » sur un uni). Exemples : matière, brillance,
-  surface « Aspect d'origine / Personnalisée ».
+  quatre options, un `ChoiceGroup` au-delà. Avec des pastilles (`swatch` sur les options,
+  reflet métallique avec `metal`), l'éditeur devient une rangée de boutons à pastille et la
+  valeur au repos porte celle de l'option choisie. `summary` remplace la valeur lue au repos
+  quand elle dit plus que l'option (« Brillant · laqué » sur un uni). Exemples : matière,
+  brillance, surface « Aspect d'origine / Personnalisée », teinte du métal.
 - **`RangeRow`** : la valeur au repos (« 40 % ») ; ouverte, son `RangeField`. Exemple : le
   fumé.
 
@@ -255,6 +257,14 @@ de ses valeurs par défaut, en gardant la teinte de métal et le pigment déjà 
 />
 ```
 
+### Nuancier métal : `METAL_SHADES` (`src/core/config/metals.ts`)
+
+**Toute teinte de métal vient du nuancier** : acier, or jaune, or rose, acier bleui, noir.
+L'acier et les ors sont ceux du boîtier ; une pièce ne redéfinit pas sa propre teinte d'acier
+ou d'or. La finition (poli, satiné) distingue les surfaces par la rugosité, pas par la teinte.
+Aiguilles, index appliqués et chiffres en métal s'y réfèrent déjà ; la boucle et le bracelet
+métal suivront.
+
 ### Panneau de pièce : `PartSettings` et capacités
 
 Un panneau de pièce ne se code plus pièce par pièce. Chaque pièce **déclare ses capacités**
@@ -287,7 +297,7 @@ dans `src/core/config/capabilities.ts` (sans interface, testé à part), et `Par
 | Type | Ligne | Exemples |
 | --- | --- | --- |
 | `tint` | `TintRow`, ou `SettingRow` fixe si la matière impose sa teinte (`fixed`) | Couleur du fond, encre, accent, bord du fumé |
-| `choice` | `ChoiceRow` | Matière, brillance, surface d'une zone |
+| `choice` | `ChoiceRow`, libellés tirés de `settings[vocabulary]`, pastilles si `swatches` | Matière, brillance, surface d'une zone, teinte du métal |
 | `range` | `RangeRow` | Fumé |
 | `texture` | `TextureRow`, avec ses curseurs de motif | Texture du cadran |
 
@@ -307,7 +317,10 @@ l'héberge garde l'aperçu, « Rétablir » et l'enregistrement à la fermeture.
    change.
 
 Pièces migrées : la **piste des minutes** (`chapterRing`), puis le **cadran** (`dial`) et ses
-zones, **anneau** (`ring`), **sous-cadrans** (`subdials`) et **réserve** (`powerReserve`). Une
+zones, **anneau** (`ring`), **sous-cadrans** (`subdials`) et **réserve** (`powerReserve`), puis
+les **aiguilles** (`hands` : matière, teinte du métal ou couleur de laque ; pigment et dessin
+en fin de panneau) et la **trotteuse** (`seconds` : « Comme les aiguilles » ou couleur libre,
+avec copie de la couleur du cadran). Une
 zone commence par sa surface, « Aspect d'origine » (elle suit le cadran) ou « Personnalisée »
 (matière, texture et brillance propres). Les sources de teinte (`TINT_SOURCES`) et les
 libellés de `settings` sont partagés : une même source porte le même nom partout.

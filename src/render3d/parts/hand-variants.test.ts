@@ -55,7 +55,7 @@ it('exposes every built geometry in the catalog and preserves previous wire iden
     const config = defaultConfig();
     config.hands.set = set;
     config.hands.second.style = newSeconds[index % newSeconds.length]!;
-    config.hands.finish = 'lacquer';
+    config.hands.material = 'lacquer';
     config.hands.color = '#1C50B9';
     config.hands.second.color = 'match';
     const encoded = encodeConfigHash(config);
@@ -75,7 +75,7 @@ it.each(CASE_SHAPES)(
         Object.assign(config.case, proportionsForDiameter(diameter));
         config.hands.set = additions[index % additions.length]!;
         config.hands.second.style = second;
-        config.hands.finish = 'lacquer';
+        config.hands.material = 'lacquer';
         config.hands.color = '#1C50B9';
         config.hands.second.color = 'match';
         const original = structuredClone(config);

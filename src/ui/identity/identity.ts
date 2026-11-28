@@ -122,7 +122,7 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
     ];
   }
   if (row.id === 'hands') {
-    if (config.hands.finish === 'lacquer')
+    if (config.hands.material === 'lacquer')
       return [
         {
           ...painted(m.handsMaterial, config.hands.color),
@@ -132,7 +132,7 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
     return [
       {
         label: m.handsMaterial,
-        value: all.handFinish[config.hands.finish] ?? config.hands.finish,
+        value: all.settings.metals[config.hands.metal],
         swatch: handColor(config),
         metal: true,
       },
@@ -146,7 +146,7 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
         label: m.secondsColor,
         value: m.matchHands,
         swatch: handColor(config),
-        metal: config.hands.finish !== 'lacquer',
+        metal: config.hands.material !== 'lacquer',
       },
     ];
   }
@@ -370,7 +370,7 @@ export function identitySections(
               : labels.color,
           value: hand.color === 'match' ? m.colors.matchHands : hand.color,
           swatch: hand.color === 'match' ? handColor(config) : hand.color,
-          metal: hand.color === 'match' && config.hands.finish !== 'lacquer',
+          metal: hand.color === 'match' && config.hands.material !== 'lacquer',
         });
     }
     const mini = row.id === 'power-reserve' ? reserveAppearance(config) : subdialAppearance(config);

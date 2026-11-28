@@ -140,7 +140,7 @@ Chaque étape commence par un **instantané du rendu actuel** des pièces touch�
 
 1. **Socle.** La ligne de teinte compacte dans le design system, le type `PartCapabilities` et le panneau générique, branché d’abord sur une seule pièce simple (la piste des minutes).
 2. **Famille A**, avec la brillance du cadran. C’est la seule étape qui change une ligne de grille. **Faite le 28 novembre 2026** : cadran, anneau, sous-cadrans et réserve passent par `PartSettings` ; la grille a deux lignes, « Matière du cadran » et « Texture du cadran ». Le réhaut, l’insert de lunette et le disque de date restent à migrer.
-3. **Famille C**, les aiguilles. Instantané préalable de `handMaterial` et `handSteel`.
+3. **Famille C**, les aiguilles. Instantané préalable de `handMaterial` et `handSteel`. **Faite le 28 novembre 2026** : `hands.finish` devient `hands.material` (métal, laque) et `hands.metal` (nuancier) ; aiguilles et trotteuse passent par `PartSettings` ; nuancier métal unique dans `src/core/config/metals.ts`, déjà appliqué aux aiguilles, aux index appliqués et aux chiffres en métal (seules les teintes d’acier et d’or changent, voir `hand-metal-snapshot.test.ts`). Les aiguilles des sous-cadrans et de la réserve gardent leur réglage propre.
 4. **Famille B**, les index, puis le texte du cadran. Instantané préalable du matériau des index et des réglages par heure.
 5. **Familles D et E**, surtout des libellés et le nuancier métal. Instantané préalable de `caseMetal`, de la boucle et du bracelet métal.
 

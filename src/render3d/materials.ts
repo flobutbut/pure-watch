@@ -23,7 +23,8 @@ import {
   type DialGloss,
 } from '../core/config/dial-finishes';
 import { dialSurface } from '../core/config/details';
-import { indexColor } from '../core/config/colors';
+import { indexColor, indexHandSurface } from '../core/config/colors';
+import { METAL_SHADE_COLORS, metalShadeColor } from '../core/config/metals';
 import { lumeChoice, lumePigment } from '../core/config/lume';
 import type { WatchConfig } from '../core/config/types';
 import type { ResolvedMaterial } from '../core/config/material';
@@ -304,10 +305,17 @@ export class MaterialLibrary {
     return this.carbonTexture;
   }
 
-  /** Acier poli des aiguilles et index appliqués : un peu moins miroir, pour rester lisible. */
+  /**
+   * Acier poli des aiguilles et index appliqués : un peu moins miroir, pour rester lisible.
+   * Sa teinte est celle du nuancier métal, comme le boîtier.
+   */
   polishedSteel(): THREE.MeshPhysicalMaterial {
     return this.cached('hands-steel', () => {
-      return new THREE.MeshPhysicalMaterial({ color: '#E8EBF0', metalness: 1, roughness: 0.14 });
+      return new THREE.MeshPhysicalMaterial({
+        color: METAL_SHADE_COLORS.steel,
+        metalness: 1,
+        roughness: 0.14,
+      });
     });
   }
 
@@ -318,7 +326,7 @@ export class MaterialLibrary {
         ...config,
         hands: {
           ...config.hands,
-          finish: config.dial.indices.finish.replace(/^applied-/, ''),
+          ...indexHandSurface(config.dial.indices.finish),
           color: config.dial.indices.color,
         },
       },
@@ -423,14 +431,17 @@ export class MaterialLibrary {
     });
   }
 
-  /** Satin blade faces and polished bevels; geometry-only comparison keeps old steel. */
+  /**
+   * Satin blade faces and polished bevels, in the palette's steel like the case: the finish
+   * (roughness) tells face from bevel, not the tone. Geometry-only comparison keeps old steel.
+   */
   handSteel(surface: 'face' | 'edge'): THREE.MeshPhysicalMaterial {
     if (!this.refined) return this.polishedSteel();
     return this.cached(
       `hand:${surface}`,
       () =>
         new THREE.MeshPhysicalMaterial({
-          color: surface === 'face' ? '#DDE2E9' : '#F0F3F7',
+          color: METAL_SHADE_COLORS.steel,
           metalness: 1,
           roughness: surface === 'face' ? 0.27 : 0.1,
         }),
@@ -441,22 +452,19 @@ export class MaterialLibrary {
     config: WatchConfig,
     surface: 'face' | 'edge' | 'plain',
   ): THREE.MeshPhysicalMaterial {
-    const { finish, color } = config.hands;
-    const metalColors: Record<string, string> = {
-      gold: '#D3AA54',
-      blued: '#253F79',
-      black: '#292E35',
-    };
-    if (finish !== 'lacquer' && !metalColors[finish])
+    const { material, metal, color } = config.hands;
+    const lacquer = material === 'lacquer';
+    if (!lacquer && metal === 'steel')
       return surface === 'plain' ? this.polishedSteel() : this.handSteel(surface);
+    const tone = lacquer ? color : metalShadeColor(metal);
     return this.cached(
-      `hand-finish:${finish}:${finish === 'lacquer' ? color : ''}:${surface}`,
+      `hand-finish:${lacquer ? 'lacquer' : metal}:${tone}:${surface}`,
       () =>
         new THREE.MeshPhysicalMaterial({
-          color: finish === 'lacquer' ? color : metalColors[finish],
-          metalness: finish === 'lacquer' ? 0.05 : 1,
+          color: tone,
+          metalness: lacquer ? 0.05 : 1,
           roughness: surface === 'face' ? 0.25 : 0.12,
-          clearcoat: finish === 'lacquer' ? 1 : 0,
+          clearcoat: lacquer ? 1 : 0,
           clearcoatRoughness: 0.12,
         }),
     );

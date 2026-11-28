@@ -6,7 +6,9 @@
  * Les pièces y entrent une à une. Celles qui n'y sont pas encore gardent leur panneau propre.
  */
 import { chapterRingColor, effectiveDialColor, hasIntrinsicColor } from './dial';
-import { normalizeHex } from './colors';
+import { handColor, normalizeHex } from './colors';
+import { METAL_SHADE_COLORS, METAL_SHADES } from './metals';
+
 import { dialSurface, type ChapterRingDetails, type DialSurface } from './details';
 import {
   DIAL_GLOSSES,
@@ -20,8 +22,19 @@ import {
 import { reserveAppearance, ringAppearance, subdialAppearance } from './subdials';
 import type { HexColor, WatchConfig } from './types';
 
+/** Matières des aiguilles : un métal du nuancier, ou une laque de couleur libre. */
+export const HAND_MATERIALS = ['metal', 'lacquer'] as const;
+
 /** Pièces décrites par leurs capacités. */
-export const CAPABLE_PARTS = ['chapterRing', 'dial', 'ring', 'subdials', 'powerReserve'] as const;
+export const CAPABLE_PARTS = [
+  'chapterRing',
+  'dial',
+  'ring',
+  'subdials',
+  'powerReserve',
+  'hands',
+  'seconds',
+] as const;
 export type CapablePart = (typeof CAPABLE_PARTS)[number];
 
 export function isCapablePart(part: string): part is CapablePart {
@@ -50,7 +63,7 @@ export const ACCENT_PLACEMENTS = ['none', 'zero', 'quarters'] as const;
 export type AccentPlacement = (typeof ACCENT_PLACEMENTS)[number];
 
 /** Teintes qu'une zone peut suivre au lieu d'une teinte libre. Un même nom partout. */
-export const TINT_SOURCES = ['dialInk', 'ink', 'auto', 'original', 'toneOnTone'] as const;
+export const TINT_SOURCES = ['dialInk', 'ink', 'auto', 'original', 'toneOnTone', 'hands'] as const;
 export type TintSource = (typeof TINT_SOURCES)[number];
 
 /** Suivre entièrement le cadran, ou régler sa propre surface. */
@@ -60,7 +73,7 @@ export type SurfaceLink = (typeof SURFACE_LINKS)[number];
 export interface TintSetting {
   kind: 'tint';
   /** Zone colorée de la pièce ; nomme aussi son libellé. */
-  id: 'ink' | 'accent' | 'color' | 'edge';
+  id: 'ink' | 'accent' | 'color' | 'edge' | 'lacquer' | 'seconds';
   section: SettingSection;
   /** Sources proposées, dans l'ordre d'affichage ; la teinte libre vient toujours après. */
   sources: readonly TintSource[];
@@ -72,14 +85,25 @@ export interface TintSetting {
   fixed?: boolean;
   /** Zones qui ne s'appliquent qu'à certains repères (accent). */
   placement?: { value: AccentPlacement; options: readonly AccentPlacement[] };
+  /** Teintes d'autres pièces à copier d'un geste en teinte libre. */
+  copies?: readonly { from: 'dial'; color: HexColor }[];
+  /** La teinte suivie est un métal : la pastille prend un reflet. */
+  metal?: boolean;
 }
+
+/** Libellés des options d'un choix (`settings` dans messages.ts). */
+export type ChoiceVocabulary = 'materials' | 'handMaterials' | 'glosses' | 'links' | 'metals';
 
 export interface ChoiceSetting {
   kind: 'choice';
-  id: 'link' | 'material' | 'gloss';
+  id: 'link' | 'material' | 'gloss' | 'metal';
   section: SettingSection;
   value: string;
   options: readonly string[];
+  vocabulary: ChoiceVocabulary;
+  /** Pastille de chaque option (teintes de métal), à reflet si `metal`. */
+  swatches?: Readonly<Record<string, HexColor>>;
+  metal?: boolean;
 }
 
 export interface RangeSetting {
@@ -165,6 +189,7 @@ function surfaceSettings(
       section: 'material',
       value: material,
       options: DIAL_MATERIALS,
+      vocabulary: 'materials',
     },
   ];
   if (hasIntrinsicColor(dial)) {
@@ -217,7 +242,14 @@ function surfaceSettings(
           ]
         : [],
     },
-    { kind: 'choice', id: 'gloss', section: 'gloss', value: gloss, options: DIAL_GLOSSES },
+    {
+      kind: 'choice',
+      id: 'gloss',
+      section: 'gloss',
+      value: gloss,
+      options: DIAL_GLOSSES,
+      vocabulary: 'glosses',
+    },
   );
   return settings;
 }
@@ -282,7 +314,14 @@ export function partCapabilities(part: CapablePart, config: WatchConfig): PartCa
       };
       const all = surfaceSettings(mini.config.dial, dialSurface(mini.config), DIAL_TEXTURES, color);
       settings = [
-        { kind: 'choice', id: 'link', section: 'link', value: link, options: SURFACE_LINKS },
+        {
+          kind: 'choice',
+          id: 'link',
+          section: 'link',
+          value: link,
+          options: SURFACE_LINKS,
+          vocabulary: 'links',
+        },
         // Suivre le cadran remplace matière, texture et brillance ; la teinte reste propre.
         ...all.filter(
           (setting) =>
@@ -290,6 +329,55 @@ export function partCapabilities(part: CapablePart, config: WatchConfig): PartCa
             setting.section === 'tint' ||
             (setting.kind === 'tint' && setting.fixed),
         ),
+      ];
+      break;
+    }
+    case 'hands': {
+      const hands = config.hands;
+      settings = [
+        {
+          kind: 'choice',
+          id: 'material',
+          section: 'material',
+          value: hands.material,
+          options: HAND_MATERIALS,
+          vocabulary: 'handMaterials',
+        },
+        hands.material === 'lacquer'
+          ? {
+              kind: 'tint',
+              id: 'lacquer',
+              section: 'tint',
+              sources: [],
+              value: hex(hands.color),
+              resolved: hex(hands.color),
+            }
+          : {
+              kind: 'choice',
+              id: 'metal',
+              section: 'tint',
+              value: hands.metal,
+              options: METAL_SHADES,
+              vocabulary: 'metals',
+              swatches: METAL_SHADE_COLORS,
+              metal: true,
+            },
+      ];
+      break;
+    }
+    case 'seconds': {
+      const follows = config.hands.second.color === 'match';
+      settings = [
+        {
+          kind: 'tint',
+          id: 'seconds',
+          section: 'tint',
+          sources: ['hands'],
+          value: follows ? 'hands' : hex(config.hands.second.color),
+          resolved: hex(follows ? handColor(config) : config.hands.second.color),
+          copies: [{ from: 'dial', color: hex(effectiveDialColor(config.dial)) }],
+          metal: follows && config.hands.material === 'metal',
+        },
       ];
       break;
     }
@@ -315,7 +403,7 @@ function patchSurface(
     for (const [key, value] of Object.entries(patch)) if (value === undefined) delete surface[key];
     return { ...config, details: { ...config.details, dial: surface as DialSurface } };
   }
-  if (part === 'chapterRing') return config;
+  if (part === 'chapterRing' || part === 'hands' || part === 'seconds') return config;
   const section = SURFACE_SECTION[part];
   const own = config.details?.[section];
   const shown = own?.surface ?? surfaceAppearance(part, config).config.details?.dial ?? {};
@@ -357,6 +445,16 @@ export function setTint(
     }
     case 'dial':
       return source ? config : { ...config, dial: { ...config.dial, color: hex(value) } };
+    case 'hands':
+      return source ? config : { ...config, hands: { ...config.hands, color: hex(value) } };
+    case 'seconds':
+      return {
+        ...config,
+        hands: {
+          ...config.hands,
+          second: { ...config.hands.second, color: source ? 'match' : hex(value) },
+        },
+      };
     case 'ring':
     case 'subdials':
     case 'powerReserve': {
@@ -387,8 +485,9 @@ export function setChoice(
   id: ChoiceSetting['id'] | TextureSetting['id'],
   value: string,
 ): WatchConfig {
-  if (part === 'chapterRing') return config;
+  if (part === 'chapterRing' || part === 'seconds') return config;
   if (part === 'dial') return { ...config, dial: { ...config.dial, [id]: value } };
+  if (part === 'hands') return { ...config, hands: { ...config.hands, [id]: value } };
   const section = SURFACE_SECTION[part];
   const own = { ...config.details?.[section] } as Record<string, unknown>;
   if (id === 'link') {

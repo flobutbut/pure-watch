@@ -459,8 +459,8 @@
       ? t().colors.markers
       : target === 'lugs'
         ? t().grid.lugsSettings
-        : target === 'hands' && config.hands.finish !== 'lacquer'
-          ? (t().handFinish[config.hands.finish] ?? '')
+        : target === 'hands' && config.hands.material !== 'lacquer'
+          ? t().settings.metals[config.hands.metal]
           : ((target === 'numerals' ? numeralLabel() : null) ??
             tint(targetColor(config, target), i18n.locale).name);
 

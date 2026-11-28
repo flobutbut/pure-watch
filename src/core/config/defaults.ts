@@ -67,7 +67,8 @@ export const DEFAULT_CONFIG: Readonly<WatchConfig> = Object.freeze({
   hands: {
     ...DEFAULT_HAND_LAYOUT,
     set: 'sword',
-    finish: 'polished',
+    material: 'metal',
+    metal: 'steel',
     color: '#E8EBF0',
     lume: null,
     ...DEFAULT_LUME,

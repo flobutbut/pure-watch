@@ -9,6 +9,7 @@ import { bezelLayout, type BezelLayout } from './bezel';
 import { lugJoin, type LugJoin } from './lugs';
 import { cleanDetails, type WatchDetails } from './details';
 import { subdialAppearance, reserveAppearance, ringAppearance } from './subdials';
+import { METAL_SHADE_COLORS, metalShadeColor, type MetalShade } from './metals';
 
 /** Pièces réglées dans le panneau latéral. */
 export type ColorTarget =
@@ -44,6 +45,8 @@ export interface ColorChoice {
   finish: string;
   /** Cadran : matière, texture et brillance, réglées dans le même panneau que sa couleur. */
   dialSurface?: Pick<WatchConfig['dial'], 'material' | 'texture' | 'gloss'>;
+  /** Aiguilles : métal (teinte du nuancier) ou laque, réglés dans leur panneau. */
+  handSurface?: Pick<WatchConfig['hands'], 'material' | 'metal'>;
   /**
    * Chiffres et index : le même panneau règle aussi leur taille et leur distance au centre.
    * Pour les index, `size` est la longueur et `width` la largeur, réglées séparément.
@@ -59,19 +62,12 @@ export const NUMERAL_RADIUS_RANGE = { min: 0.6, max: 1.1 } as const;
 export const INDEX_LENGTH_RANGE = { min: 0.6, max: 1.6 } as const;
 export const INDEX_WIDTH_RANGE = { min: 0.6, max: 1.8 } as const;
 export const INDEX_RADIUS_RANGE = { min: 0.6, max: 1.1 } as const;
-export const HAND_FINISHES = [
-  { id: 'polished', name: 'Acier', color: '#E8EBF0' },
-  { id: 'gold', name: 'Or', color: '#D3AA54' },
-  { id: 'blued', name: 'Acier bleui', color: '#253F79' },
-  { id: 'black', name: 'Noir', color: '#292E35' },
-  { id: 'lacquer', name: 'Laqué', color: null },
-] as const;
-
 export const INDEX_FINISHES = [
-  { id: 'applied-polished', color: '#E8EBF0', name: 'polished' },
-  { id: 'applied-gold', color: '#D3AA54', name: 'gold' },
-  { id: 'applied-blued', color: '#253F79', name: 'blued' },
-  { id: 'applied-black', color: '#292E35', name: 'black' },
+  // Metal tones from the single metal palette (metals.ts), like the case and the hands.
+  { id: 'applied-polished', color: METAL_SHADE_COLORS.steel, name: 'polished' },
+  { id: 'applied-gold', color: METAL_SHADE_COLORS['gold-yellow'], name: 'gold' },
+  { id: 'applied-blued', color: METAL_SHADE_COLORS.blued, name: 'blued' },
+  { id: 'applied-black', color: METAL_SHADE_COLORS.black, name: 'black' },
   { id: 'applied-lacquer', color: null, name: 'lacquer' },
   { id: 'printed', color: null, name: 'printed' },
 ] as const;
@@ -94,8 +90,20 @@ export function normalizeHex(value: string): HexColor | null {
 }
 
 export function handColor(config: WatchConfig): HexColor {
-  if (config.hands.finish === 'lacquer') return config.hands.color;
-  return HAND_FINISHES.find((f) => f.id === config.hands.finish)?.color ?? '#E8EBF0';
+  if (config.hands.material === 'lacquer') return config.hands.color;
+  return metalShadeColor(config.hands.metal);
+}
+
+/** Matière d'aiguille équivalente à une finition d'index appliqué (même matériau 3D). */
+export function indexHandSurface(finish: string): Pick<WatchConfig['hands'], 'material' | 'metal'> {
+  const metal: Record<string, MetalShade> = {
+    'applied-gold': 'gold-yellow',
+    'applied-blued': 'blued',
+    'applied-black': 'black',
+  };
+  return finish === 'applied-lacquer'
+    ? { material: 'lacquer', metal: 'steel' }
+    : { material: 'metal', metal: metal[finish] ?? 'steel' };
 }
 
 export function colorChoice(config: WatchConfig, target: ColorTarget): ColorChoice {
@@ -160,7 +168,7 @@ function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice 
         : target === 'hands'
           ? config.hands.color
           : config.hands.second.color,
-    finish: config.hands.finish,
+    finish: '',
     ...(target === 'dial'
       ? {
           dialSurface: {
@@ -172,6 +180,7 @@ function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice 
       : {}),
     ...(target === 'hands'
       ? {
+          handSurface: { material: config.hands.material, metal: config.hands.metal },
           lume: lumeChoice(config.hands),
           handLayout: {
             hour: handAdjustment(config.hands, 'hour'),
@@ -267,7 +276,7 @@ function withBaseColorChoice(
       hands: {
         ...config.hands,
         ...choice.handLayout,
-        finish: choice.finish,
+        ...choice.handSurface,
         color: choice.color === 'match' ? config.hands.color : choice.color,
         ...withLume(choice.lume),
       },

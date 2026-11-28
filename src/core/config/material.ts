@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { LUME_PIGMENTS, lumePigment, lumeChoice } from './lume';
 import { numeralColor } from './dial';
 import type { HexColor, WatchConfig } from './types';
+import { METAL_SHADE_COLORS } from './metals';
 
 export const MATERIAL_KINDS = ['ink', 'metal', 'lume'] as const;
 export type MaterialKind = (typeof MATERIAL_KINDS)[number];
@@ -25,10 +26,10 @@ export type MaterialEffect = (typeof ALL_MATERIAL_EFFECTS)[number];
 
 /** Teintes de métal : le même vocabulaire que les aiguilles et les index appliqués. */
 export const METAL_TINTS = [
-  { id: 'steel', color: '#E8EBF0', label: 'polished' },
-  { id: 'gold', color: '#D3AA54', label: 'gold' },
-  { id: 'blued', color: '#253F79', label: 'blued' },
-  { id: 'black', color: '#292E35', label: 'black' },
+  { id: 'steel', color: METAL_SHADE_COLORS.steel, label: 'polished' },
+  { id: 'gold', color: METAL_SHADE_COLORS['gold-yellow'], label: 'gold' },
+  { id: 'blued', color: METAL_SHADE_COLORS.blued, label: 'blued' },
+  { id: 'black', color: METAL_SHADE_COLORS.black, label: 'black' },
 ] as const;
 export type MetalTint = (typeof METAL_TINTS)[number]['id'];
 

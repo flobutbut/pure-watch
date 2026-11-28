@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { linkPayload } from './link';
-import { hexField } from './hex';
+import { hexField, openRow } from './hex';
 
-test.setTimeout(60_000);
+// About 1.5 min on a loaded machine (measured before and after the hands step).
+test.setTimeout(120_000);
 const link = (payload: object) =>
   `/#v1.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
 const payload = (page: Page) => linkPayload(page.url());
@@ -24,7 +25,8 @@ test('les pigments associent jour et nuit, se rétablissent et se retrouvent dan
   await page.goto(link({ A: 9, n: 7 }));
   await expect(page.locator('#boot')).toBeHidden({ timeout: 20_000 });
   await handsPanel(page).click();
-  await page.getByRole('button', { name: 'Or', exact: true }).click();
+  await openRow(page, 'Teinte du métal');
+  await page.getByRole('button', { name: 'Or jaune', exact: true }).click();
   await page.getByRole('radio', { name: 'Luminescent', exact: true }).click();
   await page
     .getByRole('group', { name: 'Pigment luminescent' })
@@ -38,7 +40,7 @@ test('les pigments associent jour et nuit, se rétablissent et se retrouvent dan
     'true',
   );
   await closePanel(page);
-  expect(payload(page)).toMatchObject({ J: 'gold', K: 'bgw9', as: '#EDF1E9', at: '#65CAFF' });
+  expect(payload(page)).toMatchObject({ bl: 2, K: 'bgw9', as: '#EDF1E9', at: '#65CAFF' });
   expect(payload(page).C).toBeUndefined();
   const grid = page.getByRole('grid');
   await grid.focus();
@@ -81,9 +83,10 @@ test('les pigments associent jour et nuit, se rétablissent et se retrouvent dan
     page.getByText('Beige patiné de jour · Vert la nuit', { exact: true }),
   ).toBeVisible();
   await page.getByRole('radio', { name: 'Sans insert', exact: true }).click();
+  await openRow(page, 'Teinte du métal');
   await page.getByRole('button', { name: 'Acier bleui', exact: true }).click();
   await page.getByRole('button', { name: 'Rétablir', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Or', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Or jaune', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

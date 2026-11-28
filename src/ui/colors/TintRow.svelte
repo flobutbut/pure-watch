@@ -24,6 +24,7 @@
     placement,
     presets,
     matches = [],
+    metal = false,
     onchange,
     oncommit,
   }: {
@@ -45,6 +46,8 @@
     presets: { name: string; color: string }[];
     /** Teintes d'autres pièces à copier d'un geste en teinte libre. */
     matches?: readonly { label: string; color: string }[];
+    /** La teinte suivie est un métal : la pastille prend un reflet. */
+    metal?: boolean;
     onchange: (value: HexColor) => void;
     oncommit?: () => void;
   } = $props();
@@ -64,7 +67,12 @@
   );
 </script>
 
-<SettingRow {label} value={summary} swatch={hidden ? undefined : value}>
+<SettingRow
+  {label}
+  value={summary}
+  swatch={hidden ? undefined : value}
+  metal={metal && source !== CUSTOM}
+>
   {#if placement}
     <div>
       <p class="section-label">{placement.label}</p>

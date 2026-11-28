@@ -16,7 +16,7 @@ import { chapterRingColor } from './dial';
 describe('capacités des pièces', () => {
   it('reconnaît les pièces décrites et elles seules', () => {
     for (const part of CAPABLE_PARTS) expect(isCapablePart(part)).toBe(true);
-    expect(isCapablePart('hands')).toBe(false);
+    expect(isCapablePart('indices')).toBe(false);
   });
 
   it('range toujours les zones dans l’ordre canonique des sections', () => {
@@ -145,5 +145,30 @@ describe('zones du cadran', () => {
     expect(color).toMatchObject({ value: 'toneOnTone', sources: ['toneOnTone'] });
     const tinted = setTint('ring', defaultConfig(), 'color', '#abcdef');
     expect(tinted.details?.ring).toMatchObject({ color: '#ABCDEF' });
+  });
+});
+
+describe('aiguilles', () => {
+  it('proposent la matière puis la teinte du métal, ou la couleur de la laque', () => {
+    expect(ids('hands')).toEqual(['material', 'metal']);
+    const gold = setChoice('hands', defaultConfig(), 'metal', 'gold-rose');
+    expect(gold.hands).toMatchObject({ material: 'metal', metal: 'gold-rose' });
+    const lacquer = setChoice('hands', gold, 'material', 'lacquer');
+    expect(ids('hands', lacquer)).toEqual(['material', 'lacquer']);
+    expect(setTint('hands', lacquer, 'lacquer', '#b83d91').hands).toMatchObject({
+      material: 'lacquer',
+      metal: 'gold-rose',
+      color: '#B83D91',
+    });
+  });
+
+  it('la trotteuse suit les aiguilles, ou prend une couleur, et peut copier celle du cadran', () => {
+    const config = defaultConfig();
+    config.hands.second.color = 'match';
+    const [seconds] = partCapabilities('seconds', config).settings as TintSetting[];
+    expect(seconds).toMatchObject({ value: 'hands', sources: ['hands'], metal: true });
+    expect(seconds!.copies).toEqual([{ from: 'dial', color: '#111317' }]);
+    expect(setTint('seconds', config, 'seconds', '#f0561d').hands.second.color).toBe('#F0561D');
+    expect(setTint('seconds', config, 'seconds', 'hands').hands.second.color).toBe('match');
   });
 });

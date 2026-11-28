@@ -142,19 +142,24 @@ test('métal, laque et trotteuse assortie se retrouvent après rechargement', as
   await expect(page.getByRole('grid')).toHaveAttribute('aria-activedescendant', 'cell-hands-sword');
   const hands = page.getByRole('button', { name: 'Paramètres des aiguilles', exact: true });
   await hands.click();
-  await page.getByRole('button', { name: 'Or', exact: true }).click();
+  await openRow(page, 'Teinte du métal');
+  await page.getByRole('button', { name: 'Or jaune', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Code HEX' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Fermer les couleurs', exact: true }).click();
-  expect(payload(page).J).toBe('gold');
+  // Metal is the default material: only the palette shade travels (2: yellow gold).
+  expect(payload(page)).toMatchObject({ bl: 2 });
   await page.getByRole('grid').focus();
   await page.keyboard.press('ArrowDown');
   await page.getByRole('button', { name: 'Couleur de la trotteuse', exact: true }).click();
-  await page.getByRole('radio', { name: 'Assortie aux aiguilles', exact: true }).click();
+  await openRow(page, 'Couleur de la trotteuse');
+  await page.getByRole('radio', { name: 'Comme les aiguilles', exact: true }).click();
   await page.getByRole('button', { name: 'Fermer les couleurs', exact: true }).click();
   await page.getByRole('grid').focus();
   await page.keyboard.press('ArrowUp');
   await hands.click();
-  await page.getByRole('button', { name: 'Laqué', exact: true }).click();
+  await openRow(page, 'Matière');
+  await page.getByRole('radio', { name: 'Laque', exact: true }).click();
+  await openRow(page, 'Couleur de la laque');
   await (await hexField(page)).fill('#B83D91');
   await expect
     .poll(async () => {
@@ -166,15 +171,13 @@ test('métal, laque et trotteuse assortie se retrouvent après rechargement', as
   await page.waitForTimeout(350);
   await page.screenshot({ path: `documentation/colors-review/${info.project.name}-hands.png` });
   await page.getByRole('button', { name: 'Fermer les couleurs', exact: true }).click();
-  expect(payload(page)).toMatchObject({ J: 'lacquer', ab: '#B83D91', M: 'match' });
+  expect(payload(page)).toMatchObject({ J: 2, ab: '#B83D91', M: 'match' });
   await page.reload();
   await expect(page.getByRole('grid')).toHaveAttribute('aria-activedescendant', 'cell-hands-sword');
   await expect(hands).toHaveAttribute('data-color', '#B83D91');
   await hands.click();
-  await expect(page.getByRole('button', { name: 'Laqué', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('button', { name: /^Matière/ })).toContainText('Laque');
+  await openRow(page, 'Couleur de la laque');
   await expect(await hexField(page)).toHaveValue('#B83D91');
 });
 
@@ -190,7 +193,10 @@ test('les champs et le clavier restent dans le panneau, un code invalide ne s’
     page.getByRole('button', { name: 'Paramètres des aiguilles', exact: true }),
   ).toBeFocused();
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Laqué', exact: true }).click();
+  await openRow(page, 'Matière');
+  await page.getByRole('radio', { name: 'Laque', exact: true }).click();
+  await openRow(page, 'Couleur de la laque');
+  await hexField(page);
   const spectrum = page.getByRole('button', { name: /^Saturation/ });
   await spectrum.focus();
   await page.keyboard.press('ArrowLeft');

@@ -84,10 +84,14 @@
     );
   }
   function options(setting: ChoiceSetting) {
-    const labels: Record<string, string> =
-      setting.id === 'material' ? m.materials : setting.id === 'gloss' ? m.glosses : m.links;
-    return setting.options.map((value) => ({ value, label: labels[value] ?? value }));
+    const labels: Record<string, string> = m[setting.vocabulary];
+    return setting.options.map((value) => ({
+      value,
+      label: labels[value] ?? value,
+      swatch: setting.swatches?.[value],
+    }));
   }
+  const copyLabels = $derived({ dial: t().colors.dialColor });
   const rangeLabel = (range: RangeSetting, texture?: string) =>
     range.id === 'size'
       ? texture === 'grained'
@@ -116,6 +120,11 @@
         onchange: (value) => onchange(setPlacement(part, config, setting.id, value)),
       }}
       {presets}
+      matches={(setting.copies ?? []).map((copy) => ({
+        label: copyLabels[copy.from],
+        color: copy.color,
+      }))}
+      metal={setting.metal}
       onchange={(hex) => onchange(setTint(part, config, setting.id, hex))}
       {oncommit}
     />
@@ -124,6 +133,7 @@
       label={m.rows[setting.id]}
       value={setting.value}
       options={options(setting)}
+      metal={setting.metal}
       summary={setting.id === 'gloss' && plain && setting.value === 'gloss'
         ? m.lacquered
         : undefined}
