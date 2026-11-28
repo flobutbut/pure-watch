@@ -400,17 +400,6 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
   ),
 };
 
-/**
- * Identifiers retired from the encoder but still read: `am` was the single index size,
- * applied to both length and width before they were split.
- */
-const LEGACY_V1: Readonly<Record<string, { paths: readonly string[]; schema: z.ZodType }>> = {
-  am: {
-    paths: ['dial.indices.indexLength', 'dial.indices.indexWidth'],
-    schema: z.number().finite().min(0.5).max(2),
-  },
-};
-
 /** UI edits and schema parsing insert detail keys in different orders. Give shared links
  * one representation for the same settings, without changing or validating their values. */
 function orderedDetails(value: unknown): unknown {
@@ -492,13 +481,6 @@ export function decodeConfigHash(hash: string, catalog: Catalog): ConfigLink {
     let adjusted = false;
     const fields = new Map(Object.entries(FIELDS_V1));
     for (const [key, raw] of Object.entries(payload)) {
-      if (Object.hasOwn(LEGACY_V1, key)) {
-        const legacy = LEGACY_V1[key]!;
-        const checked = legacy.schema.safeParse(raw);
-        if (!checked.success) adjusted = true;
-        else for (const path of legacy.paths) config = setAtPath(config, path, checked.data);
-        continue;
-      }
       const descriptor = fields.get(key);
       if (!descriptor) {
         adjusted = true;

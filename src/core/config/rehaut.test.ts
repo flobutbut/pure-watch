@@ -11,12 +11,12 @@ it('keeps independent colour, follows dial and case dynamically and retains both
   const catalog = parseCatalog(rawCatalog);
   let config = defaultConfig();
   const before = structuredClone(config);
-  config = withColorChoice(config, 'rehaut', { color: '#C85432', finish: 'custom' });
+  config = withColorChoice(config, 'rehaut', { color: '#C85432', rehautFinish: 'custom' });
   expect(rehautColor(config)).toBe('#C85432');
   expect(config.dial).toEqual(before.dial);
   expect(config.hands).toEqual(before.hands);
   expect(config.case).toEqual(before.case);
-  config = withColorChoice(config, 'rehaut', { color: '#C85432', finish: 'dial' });
+  config = withColorChoice(config, 'rehaut', { color: '#C85432', rehautFinish: 'dial' });
   config.dial.color = '#19476B';
   expect(rehautColor(config)).toBe('#19476B');
   config.rehaut.finish = 'metal';
@@ -24,7 +24,7 @@ it('keeps independent colour, follows dial and case dynamically and retains both
   expect(rehautColor(config)).toBe('#E6C068');
   expect(colorChoice(config, 'rehaut')).toEqual({
     color: '#C85432',
-    finish: 'metal',
+    rehautFinish: 'metal',
     graduationStyle: 'none',
     rehautProfile: 'classic',
   });
@@ -60,7 +60,7 @@ it('restaure ensemble le profil, la matière et les graduations sans modifier la
   const next = withColorChoice(config, 'rehaut', {
     ...initial,
     rehautProfile: 'concave',
-    finish: 'custom',
+    rehautFinish: 'custom',
     color: '#19476B',
     graduationStyle: 'tachymeter',
   });

@@ -163,7 +163,7 @@ heures des index (quatre colonnes). Aucun menu déroulant.
 ### Ligne de teinte : `TintRow` (`src/ui/colors`)
 
 **Toute teinte d'un panneau de pièce est une `TintRow`** : une `SettingRow` dont l'éditeur est
-`ColorField` en forme compacte.
+`ColorField`.
 
 - **Au repos** : libellé de la zone (« Encre », « Accent »), pastille de la teinte rendue, et sa
   source (« Encre du cadran ») ou, en teinte libre, son nom (« Rouge carmin »).
@@ -188,42 +188,24 @@ chacune en aperçu rond (`FinishPreview`) dans la matière, la teinte et la bril
 courantes, puis la taille et la profondeur du motif choisi, s'il en a. Les noms viennent du
 catalogue (`dialTextureName`, `src/ui/colors/texture-names.ts`).
 
-### Réglage de couleur : `ColorField` (`src/ui/colors`)
+### Éditeur de teinte : `ColorField` et `ColorPicker` (`src/ui/colors`)
 
-`ColorField` est **l'éditeur** d'une teinte, et seulement cela : seule `TintRow` l'emploie,
-en forme compacte (`compact`). Aucun panneau ne pose un `ColorField` directement. Toujours
+`ColorField` est **l'éditeur** d'une `TintRow`, et seulement cela : aucun panneau ne pose un
+`ColorField` ni un `ColorPicker` directement. La ligne porte le libellé ; l'éditeur montre,
 dans cet ordre :
 
-1. un libellé (`.section-label`), omis seulement quand le titre du panneau nomme déjà la
-   couleur et qu'il n'y a pas de mode ;
-2. une `SegmentedControl` des modes : d'abord les couleurs qui en suivent une autre
-   (« Automatique », « Encre du cadran », « Assortie aux aiguilles », « Assorti au cadran »,
-   « Matière du boîtier »), en dernier « Couleur libre » (`CUSTOM`) ;
-3. en couleur libre seulement :
+1. une `SegmentedControl` des sources : d'abord les couleurs qui en suivent une autre
+   (« Automatique », « Encre du cadran », « Comme les aiguilles », « Matière du boîtier »),
+   en dernier « Couleur libre » (`CUSTOM`) ;
+2. en couleur libre seulement :
    - les couleurs d'autres éléments de la montre à reprendre d'un geste (`matches`), en
      boutons `compact` précédés de leur pastille ;
-   - le `ColorPicker` : teintes proposées, couleurs récentes, spectre, curseur de teinte et
-     champ HEX replié dans « Avancé ».
+   - le `ColorPicker` : teintes proposées, puis « Personnaliser » (couleurs récentes,
+     spectre, curseur de teinte, nom et référence RAL, champ HEX).
 
-Un mode lié **masque** le sélecteur au lieu de le griser. Sans `modes`, le réglage se réduit
-au sélecteur (couleur toujours libre). Le sélecteur natif du système n'est pas utilisé, et
-aucun panneau n'appelle `ColorPicker` directement.
-
-```svelte
-<ColorField
-  label={t().colors.color}
-  value={color}
-  {presets}
-  modes={[
-    { value: 'match', label: t().colors.dialInk },
-    { value: CUSTOM, label: t().colors.custom },
-  ]}
-  mode={matched ? 'match' : CUSTOM}
-  onmode={chooseMode}
-  matches={[{ label: t().colors.handsColor, color: handColor(config) }]}
-  onchange={selectHex}
-/>
-```
+Une source liée **masque** le sélecteur au lieu de le griser. Sans sources, l'éditeur se
+réduit au sélecteur (couleur toujours libre). Le sélecteur natif du système n'est pas
+utilisé.
 
 ### Réglage de matière : `MaterialField` (`src/ui/colors`)
 

@@ -209,13 +209,6 @@ describe('versioned watch links', () => {
       indexWidth: 1,
       indexRadius: 1,
     });
-    // Before the split, one index size scaled both directions: it still does.
-    const legacy = decodeConfigHash(hash({ am: 1.3 }), catalog);
-    expect(legacy.notice).toBe('');
-    expect(legacy.config.dial.indices).toMatchObject({ indexLength: 1.3, indexWidth: 1.3 });
-    const payload = decodeLinkPayload(encodeConfigHash(legacy.config));
-    expect(payload).toMatchObject({ bc: 1.3, bd: 1.3 });
-    expect(payload).not.toHaveProperty('am');
   });
 
   it('defaults invalid fields independently and ignores unknown keys', () => {

@@ -9,17 +9,11 @@
   let {
     value,
     presets,
-    compact = false,
     onchange,
     oncommit,
   }: {
     value: string;
     presets: { name: string; color: string }[];
-    /**
-     * Forme compacte (ligne de teinte) : les teintes proposées seules, puis « Personnaliser »
-     * pour les récentes, le spectre, la teinte et le HEX, réunis au même endroit.
-     */
-    compact?: boolean;
     onchange: (value: HexColor) => void;
     oncommit?: () => void;
   } = $props();
@@ -30,14 +24,12 @@
   let recent = $state<HexColor[]>([]);
   let spectrum = $state<HTMLButtonElement>();
   let pointer: number | null = null;
-  let advanced = $state(false);
   // A colour outside the presets can only be read and adjusted with the precise controls.
   let precise = $state(
     untrack(() => !presets.some((preset) => normalizeHex(preset.color) === normalizeHex(value))),
   );
   let lastOutput = initial;
   const RECENT_KEY = 'epure:recent-colors:v1';
-  const ADVANCED_KEY = 'epure:color-advanced:v1';
   const PRECISE_KEY = 'epure:color-precise:v1';
   const color = $derived(hsvToHex(hsv.h, hsv.s, hsv.v));
   const valid = $derived(normalizeHex(hexInput) !== null);
@@ -71,7 +63,6 @@
   onMount(() => {
     try {
       recent = storedRecent();
-      advanced = localStorage.getItem(ADVANCED_KEY) === 'open';
       if (localStorage.getItem(PRECISE_KEY) === 'open') precise = true;
     } catch {
       /* Optional convenience. */
@@ -161,15 +152,13 @@
     </div>
   </div>
 
-  {#if compact}
-    <div class="precise-toggle">
-      <Button variant="quiet" size="compact" aria-expanded={precise} onclick={togglePrecise}>
-        {t().settings.customize}<span class="chevron" aria-hidden="true"></span>
-      </Button>
-    </div>
-  {/if}
+  <div class="precise-toggle">
+    <Button variant="quiet" size="compact" aria-expanded={precise} onclick={togglePrecise}>
+      {t().settings.customize}<span class="chevron" aria-hidden="true"></span>
+    </Button>
+  </div>
 
-  {#if !compact || precise}
+  {#if precise}
     {#if recent.length}
       <div class="recent">
         <p class="section-label">{t().colors.recent}</p>
@@ -229,24 +218,7 @@
           oninput={(event) => chooseHsv(Number(event.currentTarget.value), hsv.s, hsv.v)}
         />
       </label>
-      {#if compact}
-        {@render hexField()}
-      {:else}
-        <details
-          class="advanced"
-          bind:open={advanced}
-          ontoggle={() => {
-            try {
-              localStorage.setItem(ADVANCED_KEY, advanced ? 'open' : 'closed');
-            } catch {
-              /* Optional convenience. */
-            }
-          }}
-        >
-          <summary>{t().colors.advanced}</summary>
-          {@render hexField()}
-        </details>
-      {/if}
+      {@render hexField()}
     </div>
   {/if}
 </div>
@@ -408,37 +380,6 @@
     margin-left: auto;
     font-size: var(--text-s);
     color: var(--ink-soft);
-  }
-  .advanced {
-    margin-top: 4px;
-  }
-  .advanced summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    font-size: var(--text-s);
-    opacity: 0.7;
-    cursor: pointer;
-    list-style: none;
-  }
-  .advanced summary::-webkit-details-marker {
-    display: none;
-  }
-  .advanced summary::before {
-    content: '›';
-    font-size: 14px;
-    transition: rotate 150ms;
-  }
-  .advanced[open] summary::before {
-    rotate: 90deg;
-  }
-  .advanced summary:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
-  }
-  .advanced[open] .hex-label {
-    margin-top: 6px;
   }
   .hex-label {
     display: flex;

@@ -77,7 +77,7 @@
     initial.color === 'match' ? targetColor(config, target) : initial.color,
   );
   let color = $state(normalizeHex(initialHex)!);
-  let finish = $state(initial.finish);
+  let rehautFinish = $state(initial.rehautFinish);
   let matched = $state(initial.color === 'match');
   /**
    * Chiffres et index : taille et distance au centre, réglées dans le même panneau. Pour les
@@ -164,7 +164,7 @@
     ...(handSurface ? { handSurface } : {}),
     ...(indexSurface ? { indexSurface } : {}),
     color: matched ? 'match' : color,
-    finish,
+    ...(rehautFinish ? { rehautFinish } : {}),
     ...(initial.layout
       ? { layout: { size, radius, ...(initial.layout.width !== undefined ? { width } : {}) } }
       : {}),
@@ -196,7 +196,7 @@
       choice.graduationStyle !== initial.graduationStyle ||
       choice.rehautProfile !== initial.rehautProfile ||
       JSON.stringify(choice.markers) !== JSON.stringify(initial.markers) ||
-      choice.finish !== initial.finish ||
+      choice.rehautFinish !== initial.rehautFinish ||
       !sameColor(choice.color, initial.color) ||
       choice.numeralSystem !== initial.numeralSystem ||
       JSON.stringify(choice.lume) !== JSON.stringify(initial.lume) ||
@@ -235,7 +235,7 @@
   /** Back to the colour the watch had when the panel opened. */
   function restore() {
     color = normalizeHex(initialHex)!;
-    finish = initial.finish;
+    rehautFinish = initial.rehautFinish;
     matched = initial.color === 'match';
     size = initial.layout?.size ?? 1;
     width = initial.layout?.width ?? 1;
@@ -304,7 +304,7 @@
     dialSurface = adopted.dialSurface;
     handSurface = adopted.handSurface;
     indexSurface = adopted.indexSurface;
-    if (target === 'rehaut') finish = adopted.finish;
+    if (target === 'rehaut') rehautFinish = adopted.rehautFinish;
     if (complicationTarget) complications = next.complications;
   }
   // An unfinished HEX entry is ignored: the last valid colour, still shown on the watch, is kept.

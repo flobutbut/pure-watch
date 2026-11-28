@@ -114,7 +114,6 @@ describe('anneau du cadran', () => {
   it('passe dans le lien', () => {
     const config = withColorChoice(pick(defaultConfig(), 'ring'), 'ring', {
       color: '#2255AA',
-      finish: '',
       details: {
         ring: {
           shape: 'ring',
@@ -128,21 +127,6 @@ describe('anneau du cadran', () => {
       },
     });
     expect(roundTrip(config)).toEqual({ config, notice: '' });
-  });
-
-  it.each([
-    ['hours', {}, { inner: 0.69, outer: 0.95 }],
-    ['outer', {}, { inner: 0.88, outer: 1 }],
-    ['center', {}, { inner: 0, outer: 0.6 }],
-    ['outer', { diameter: 0.9, width: 0.2 }, { inner: 0.7, outer: 0.9 }],
-    ['center', { diameter: 0.5, width: 0.8 }, { inner: 0, outer: 0.5 }],
-  ] as const)('lit un ancien lien « %s » %o aux mêmes bords', (shape, sizes, edges) => {
-    const old = pick(defaultConfig(), 'ring');
-    old.details = { ring: { shape, ...sizes, color: '#2255AA' } as never };
-    const { config, notice } = roundTrip(old);
-    expect(notice).toBe('');
-    expect(config.details?.ring).toEqual({ shape: 'ring', ...edges, color: '#2255AA' });
-    expect(variantIndexFromConfig(row('dial-ring'), config)).toBe(1);
   });
 
   it('calcule ses rayons, et soulève ce qui repose dessus en relief', () => {
@@ -191,7 +175,6 @@ describe('anneau du cadran', () => {
   it('figure dans la fiche, avec ses bords', () => {
     const config = withColorChoice(pick(defaultConfig(), 'ring'), 'ring', {
       color: '#F4F2EC',
-      finish: '',
       details: { ring: { shape: 'ring', relief: 'raised', texture: 'sunburst' } },
     });
     const traits = identitySections(visibleRows(catalog.rows, config), config)

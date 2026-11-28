@@ -344,7 +344,7 @@ it('changes only the sub-dial colour and can restore its matching mode', () => {
   expect(changed.dial).toBe(config.dial);
   expect(changed.details?.subdials?.color).toBe('#C9A24A');
   expect(
-    withColorChoice(changed, 'subdials', { color: 'match', finish: '', details: {} }).details,
+    withColorChoice(changed, 'subdials', { color: 'match', details: {} }).details,
   ).toBeUndefined();
 });
 

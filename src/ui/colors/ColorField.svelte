@@ -5,12 +5,12 @@
 
 <script lang="ts" generics="T extends string">
   /**
-   * Réglage de couleur du design system (documentation/design-system.md), le même partout :
-   * 1. un libellé ;
-   * 2. une commande segmentée des modes (« Automatique », « Encre du cadran »… puis
+   * Éditeur d'une ligne de teinte (`TintRow`, documentation/design-system.md), qui porte le
+   * libellé :
+   * 1. une commande segmentée des sources (« Automatique », « Encre du cadran »… puis
    *    « Couleur libre ») ;
-   * 3. en couleur libre seulement : les couleurs de la montre à reprendre, puis `ColorPicker`.
-   * Sans `modes`, le réglage se réduit au sélecteur (couleur toujours libre).
+   * 2. en couleur libre seulement : les couleurs de la montre à reprendre, puis `ColorPicker`.
+   * Sans `modes`, l'éditeur se réduit au sélecteur (couleur toujours libre).
    */
   import { normalizeHex } from '../../core/config/colors';
   import type { HexColor } from '../../core/config/types';
@@ -26,7 +26,6 @@
     mode,
     onmode,
     matches = [],
-    compact = false,
     onchange,
     oncommit,
   }: {
@@ -41,11 +40,6 @@
     onmode?: (mode: T) => void;
     /** Couleurs d'autres éléments de la montre, reprises d'un geste en couleur libre. */
     matches?: readonly { label: string; color: string }[];
-    /**
-     * Dans une ligne de teinte (`TintRow`) : la ligne porte déjà le libellé, et le sélecteur
-     * replie ses réglages fins derrière « Personnaliser ».
-     */
-    compact?: boolean;
     onchange: (value: HexColor) => void;
     oncommit?: () => void;
   } = $props();
@@ -54,7 +48,6 @@
 </script>
 
 <section class="color-field" aria-label={name}>
-  {#if label && !compact}<p class="section-label">{label}</p>{/if}
   {#if modes && mode !== undefined && onmode}
     <SegmentedControl label={name} value={mode} options={modes} onchange={onmode} />
   {/if}
@@ -68,7 +61,7 @@
         {/each}
       </div>
     {/if}
-    <ColorPicker {value} {presets} {compact} {onchange} {oncommit} />
+    <ColorPicker {value} {presets} {onchange} {oncommit} />
   {/if}
 </section>
 
@@ -77,9 +70,6 @@
     display: grid;
     gap: 12px;
     min-width: 0;
-  }
-  .color-field .section-label {
-    margin: 0;
   }
   .matches {
     display: flex;

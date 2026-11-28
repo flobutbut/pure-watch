@@ -5,13 +5,7 @@ import { DIAL_GLOSSES, DIAL_MATERIALS, isDialTexture, type DialTexture } from '.
 import { SUBDIAL_HAND_STYLES } from './subdial-hand';
 import { SUBDIAL_STYLES } from './subdial-style';
 import { materialSchema } from './material';
-import {
-  legacyRingEdges,
-  RING_EDGE_RANGE,
-  RING_RELIEFS,
-  RING_SHAPE,
-  RING_SHAPES,
-} from './dial-ring';
+import { RING_EDGE_RANGE, RING_RELIEFS, RING_SHAPE } from './dial-ring';
 import { METAL_SHADES } from './metals';
 
 const hex = z
@@ -43,22 +37,6 @@ const surfaceChoice = {
   texture: z.custom<DialTexture>(isDialTexture).optional(),
   gloss: z.enum(DIAL_GLOSSES).optional(),
 };
-/** Les trois formes types d'avant deviennent l'anneau unique, aux mêmes bords. */
-function normalizeRing<T extends { shape: string; diameter?: number; width?: number }>(
-  value: T,
-): Omit<T, 'shape' | 'diameter' | 'width'> & {
-  shape: typeof RING_SHAPE;
-  inner?: number;
-  outer?: number;
-} {
-  const { shape, diameter, width, ...rest } = value;
-  if (shape === RING_SHAPE) return { ...rest, shape: RING_SHAPE };
-  return {
-    ...rest,
-    shape: RING_SHAPE,
-    ...legacyRingEdges(shape as 'hours' | 'outer' | 'center', diameter, width),
-  };
-}
 export const INDEX_DESIGNS = [
   'baton',
   'baton-facet',
@@ -149,13 +127,10 @@ export const detailsSchema = z
     // `null` : la ligne « Anneau » sur « Sans anneau » (cleanDetails l'efface ensuite).
     ring: z
       .object({
-        shape: z.enum(RING_SHAPES),
+        shape: z.literal(RING_SHAPE),
         /** Bords intérieur et extérieur, en part du rayon utile (0 : centre, 1 : rehaut). */
         inner: factor(RING_EDGE_RANGE.min, RING_EDGE_RANGE.max).optional(),
         outer: factor(RING_EDGE_RANGE.min, RING_EDGE_RANGE.max).optional(),
-        // Anciens liens : diamètre extérieur et largeur d'une des trois formes types.
-        diameter: factor(0.2, 1).optional(),
-        width: factor(0.04, 1).optional(),
         relief: z.enum(RING_RELIEFS).optional(),
         ...surfaceChoice,
         color: z.union([hex, z.literal('match')]).optional(),
@@ -163,7 +138,6 @@ export const detailsSchema = z
         ink: ink.optional(),
       })
       .strict()
-      .transform(normalizeRing)
       .nullable()
       .optional(),
     reserve: z

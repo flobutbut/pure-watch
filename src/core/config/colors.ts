@@ -3,7 +3,7 @@ import { rehautColor } from './rehaut';
 import { normalizeNumerals, numeralSystem, type NumeralSystem } from './numerals';
 import { lumeChoice, withLume, type LumeChoice } from './lume';
 import { strapSettings } from './strap';
-import type { HexColor, StrapConfig, WatchConfig } from './types';
+import type { HexColor, RehautConfig, StrapConfig, WatchConfig } from './types';
 import { handAdjustment, type HandLayout } from './hands';
 import { bezelLayout, type BezelLayout } from './bezel';
 import { lugJoin, type LugJoin } from './lugs';
@@ -42,7 +42,8 @@ export interface ColorChoice {
   handLayout?: HandLayout;
   bezelLayout?: BezelLayout;
   color: HexColor | 'match';
-  finish: string;
+  /** Réhaut : comme le cadran, matière du boîtier ou couleur libre. */
+  rehautFinish?: RehautConfig['finish'];
   /** Cadran : matière, texture, brillance et texte, réglés dans le même panneau que sa couleur. */
   dialSurface?: Pick<WatchConfig['dial'], 'material' | 'texture' | 'gloss' | 'text'>;
   /** Aiguilles : métal (teinte du nuancier) ou laque, réglés dans leur panneau. */
@@ -123,39 +124,32 @@ export function colorChoice(config: WatchConfig, target: ColorTarget): ColorChoi
 }
 
 function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice {
-  if (target === 'markers') return { color: 'match', finish: '', markers: config.dial.indices };
-  if (target === 'strap')
-    return { color: config.strap.color, finish: '', strap: strapSettings(config) };
+  if (target === 'markers') return { color: 'match', markers: config.dial.indices };
+  if (target === 'strap') return { color: config.strap.color, strap: strapSettings(config) };
   // La date n'a pas de couleur propre : son panneau règle le guichet et le disque.
-  if (target === 'date') return { color: 'match', finish: '', cyclops: config.crystal.cyclops };
-  if (target === 'subdials')
-    return { color: config.details?.subdials?.color ?? 'match', finish: '' };
-  if (target === 'powerReserve')
-    return { color: config.details?.reserve?.color ?? 'match', finish: '' };
-  if (target === 'ring') return { color: config.details?.ring?.color ?? 'match', finish: '' };
+  if (target === 'date') return { color: 'match', cyclops: config.crystal.cyclops };
+  if (target === 'subdials') return { color: config.details?.subdials?.color ?? 'match' };
+  if (target === 'powerReserve') return { color: config.details?.reserve?.color ?? 'match' };
+  if (target === 'ring') return { color: config.details?.ring?.color ?? 'match' };
   if (target === 'chapterRing')
     return {
       color: config.dial.chapterRingColor,
-      finish: 'print',
       graduationStyle: config.dial.chapterRing,
     };
-  if (target === 'rehautScale')
-    return { color: 'match', finish: '', graduationStyle: config.rehaut.scale };
+  if (target === 'rehautScale') return { color: 'match', graduationStyle: config.rehaut.scale };
   if (target === 'lugs')
-    return { color: targetColor(config, target) as HexColor, finish: '', lugJoin: lugJoin(config) };
-  if (target === 'bezel')
-    return { color: config.bezel.color, finish: 'ceramic', bezelLayout: bezelLayout(config) };
+    return { color: targetColor(config, target) as HexColor, lugJoin: lugJoin(config) };
+  if (target === 'bezel') return { color: config.bezel.color, bezelLayout: bezelLayout(config) };
   if (target === 'rehaut')
     return {
       color: config.rehaut.color,
-      finish: config.rehaut.finish,
+      rehautFinish: config.rehaut.finish,
       graduationStyle: config.rehaut.scale,
       rehautProfile: config.rehaut.profile,
     };
   if (target === 'indices')
     return {
       color: config.dial.indices.color,
-      finish: '',
       indexSurface: { material: config.dial.indices.material, metal: config.dial.indices.metal },
       lume: lumeChoice(config.dial.indices),
       layout: {
@@ -167,7 +161,6 @@ function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice 
   if (target === 'numerals')
     return {
       color: config.dial.indices.numeralColor,
-      finish: 'print',
       numeralSystem: numeralSystem(config.dial.indices),
       layout: { size: config.dial.indices.numeralSize, radius: config.dial.indices.numeralRadius },
     };
@@ -178,7 +171,6 @@ function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice 
         : target === 'hands'
           ? config.hands.color
           : config.hands.second.color,
-    finish: '',
     ...(target === 'dial'
       ? {
           dialSurface: {
@@ -277,7 +269,7 @@ function withBaseColorChoice(
         ...config.rehaut,
         profile: choice.rehautProfile ?? config.rehaut.profile,
         scale: choice.graduationStyle ?? config.rehaut.scale,
-        finish: choice.finish,
+        finish: choice.rehautFinish ?? config.rehaut.finish,
         color: choice.color === 'match' ? config.rehaut.color : choice.color,
       },
     };

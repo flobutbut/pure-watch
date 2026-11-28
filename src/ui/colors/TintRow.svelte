@@ -93,7 +93,6 @@
       mode={source}
       onmode={onsource}
       {matches}
-      compact
       {onchange}
       {oncommit}
     />
