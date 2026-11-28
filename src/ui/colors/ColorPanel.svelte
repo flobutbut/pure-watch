@@ -37,9 +37,11 @@
   import MarkerSettings from './MarkerSettings.svelte';
   import ScaleSettings from './ScaleSettings.svelte';
   import RehautSettings from './RehautSettings.svelte';
-  import ColorField, { CUSTOM } from './ColorField.svelte';
+  import { CUSTOM } from './ColorField.svelte';
+  import TintRow from './TintRow.svelte';
   import MaterialField from './MaterialField.svelte';
   import PartSettings from './PartSettings.svelte';
+  import { provideSettingGroup } from '../kit/SettingRow.svelte';
   import ChapterMarks from './ChapterMarks.svelte';
   import { numeralMaterial } from '../../core/config/material';
   import { i18n, t } from '../i18n.svelte';
@@ -68,6 +70,8 @@
     onnight = () => {},
     companion = false,
   }: Props = $props();
+  // One open row for the whole panel, across PartSettings and the part's own settings.
+  provideSettingGroup();
   const initial = untrack(() => colorChoice(config, target));
   const initialHex = untrack(() =>
     initial.color === 'match' ? targetColor(config, target) : initial.color,
@@ -326,13 +330,13 @@
 {/snippet}
 
 {#snippet elementColor()}
-  <ColorField
-    label={colorModes && t().colors.color}
+  <TintRow
+    label={t().material.inkColor}
     value={color}
+    source={colorMode}
+    sources={(colorModes ?? []).filter((mode) => mode.value !== CUSTOM)}
+    onsource={chooseMode}
     {presets}
-    modes={colorModes}
-    mode={colorMode}
-    onmode={chooseMode}
     matches={colorMatches}
     onchange={selectHex}
     oncommit={close}

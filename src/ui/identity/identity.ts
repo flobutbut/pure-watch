@@ -512,7 +512,13 @@ export function identitySections(
     }
     if (row.id === 'bezel') {
       const b = bezelLayout(config);
-      if (b.shape !== 'case' || b.width !== 1 || b.height !== 1 || b.finish !== 'case') {
+      if (
+        b.shape !== 'case' ||
+        b.width !== 1 ||
+        b.height !== 1 ||
+        b.finish !== 'case' ||
+        b.treatment !== 'case'
+      ) {
         const d = watchDimensions(config);
         section.traits.push(
           {
@@ -525,6 +531,10 @@ export function identitySections(
             value: `${Math.round(b.height * 100)} %`,
           },
           { label: settings.bezelFinish, value: settings.finishes[b.finish] ?? b.finish },
+          {
+            label: settings.bezelTreatment,
+            value: settings.treatments[b.treatment] ?? b.treatment,
+          },
         );
       }
     }

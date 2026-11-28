@@ -1,4 +1,9 @@
 <script lang="ts">
+  /**
+   * Réglages du bracelet, dans l'ordre des panneaux de pièce (documentation/design-system.md) :
+   * d'abord ses teintes en lignes — couleur ou métal, surpiqûres, teinte de la boucle — puis
+   * son dessin : structure, longueur, effilé et type de boucle.
+   */
   import type { StrapConfig, WatchConfig } from '../../core/config/types';
   import {
     STRAP_STYLES,
@@ -6,16 +11,21 @@
     type StrapType,
     type StrapLength,
   } from '../../core/config/strap';
+  import { targetColor } from '../../core/config/colors';
+  import { METAL_SHADE_COLORS, type MetalShade } from '../../core/config/metals';
   import { STRAP_LABELS } from './strap-settings';
   import { i18n, t } from '../i18n.svelte';
-  import { METAL_SHADE_COLORS, type MetalShade } from '../../core/config/metals';
+  import RangeField from '../kit/RangeField.svelte';
+  import ChoiceGroup from '../kit/ChoiceGroup.svelte';
+  import ChoiceRow from '../kit/ChoiceRow.svelte';
+  import SettingGroup from '../kit/SettingGroup.svelte';
+  import TintRow from './TintRow.svelte';
 
   /** Bracelet métal : les teintes du nuancier qu'un bracelet porte (pas d'acier bleui). */
   const STRAP_METALS: readonly MetalShade[] = ['steel', 'gold-yellow', 'gold-rose', 'black'];
-  import RangeField from '../kit/RangeField.svelte';
-  import ChoiceGroup from '../kit/ChoiceGroup.svelte';
-  import SegmentedControl from '../kit/SegmentedControl.svelte';
-  import ColorField from './ColorField.svelte';
+  /** Surpiqûres d'un cuir neuf : un fil sable, que l'on peut ensuite teinter. */
+  const STITCH = '#C8B08A';
+
   let {
     value,
     config,
@@ -29,13 +39,68 @@
   } = $props();
   const m = $derived(STRAP_LABELS[i18n.locale]);
   const metal = $derived(value.type === 'metal');
-  const custom = $derived(value.buckleFinish !== 'case');
   function patch(update: Partial<StrapConfig>) {
     onchange({ ...value, ...update });
   }
+  const buckleSwatch = (finish: (typeof BUCKLE_FINISHES)[number]) =>
+    finish === 'case'
+      ? targetColor(config, 'lugs')
+      : METAL_SHADE_COLORS[finish === 'black' ? 'black' : finish];
 </script>
 
 <div class="strap-settings">
+  <SettingGroup>
+    {#if metal}
+      <ChoiceRow
+        label={m.metal}
+        value={value.color}
+        options={STRAP_METALS.map((shade) => ({
+          value: METAL_SHADE_COLORS[shade],
+          label: t().settings.metals[shade],
+          swatch: METAL_SHADE_COLORS[shade],
+        }))}
+        metal
+        onchange={(color) => patch({ color: color as `#${string}` })}
+      />
+    {:else}
+      <TintRow
+        label={m.color}
+        value={value.color}
+        {presets}
+        onchange={(color) => patch({ color })}
+      />
+    {/if}
+    {#if value.type === 'leather'}
+      <ChoiceRow
+        label={m.stitching}
+        value={value.stitching ? 'on' : 'off'}
+        options={[
+          { value: 'off', label: m.none },
+          { value: 'on', label: m.stitched },
+        ]}
+        onchange={(mode) => patch({ stitching: mode === 'on' ? STITCH : null })}
+      />
+      {#if value.stitching}
+        <TintRow
+          label={m.stitchColor}
+          value={value.stitching}
+          {presets}
+          onchange={(stitching) => patch({ stitching })}
+        />
+      {/if}
+    {/if}
+    <ChoiceRow
+      label={m.finish}
+      value={value.buckleFinish ?? 'case'}
+      options={BUCKLE_FINISHES.map((finish) => ({
+        value: finish,
+        label: m.finishes[finish],
+        swatch: buckleSwatch(finish),
+      }))}
+      metal
+      onchange={(buckleFinish) => patch({ buckleFinish })}
+    />
+  </SettingGroup>
   <ChoiceGroup
     label={m.shape}
     value={value.material}
@@ -62,44 +127,6 @@
     onchange={(taperMm) => patch({ taperMm })}
   />
   <p class="note">{m.width} · {config.case.lugWidthMm} mm</p>
-  {#if metal}
-    <ChoiceGroup
-      label={m.metal}
-      value={value.color}
-      options={STRAP_METALS.map((shade) => ({
-        value: METAL_SHADE_COLORS[shade],
-        label: t().settings.metals[shade],
-      }))}
-      onchange={(color) => patch({ color: color as `#${string}` })}
-    />
-  {:else}
-    <ColorField
-      label={m.color}
-      value={value.color}
-      {presets}
-      onchange={(color) => patch({ color: color as `#${string}` })}
-    />
-  {/if}
-  {#if value.type === 'leather'}
-    <div>
-      <p class="section-label">{m.stitching}</p>
-      <SegmentedControl
-        label={m.stitching}
-        value={value.stitching ? 'on' : 'off'}
-        options={[
-          { value: 'off', label: m.none },
-          { value: 'on', label: m.stitched },
-        ]}
-        onchange={(mode) => patch({ stitching: mode === 'on' ? '#C8B08A' : null })}
-      />
-    </div>
-    {#if value.stitching}<ColorField
-        label={m.stitchColor}
-        value={value.stitching}
-        {presets}
-        onchange={(stitching) => patch({ stitching: stitching as `#${string}` })}
-      />{/if}
-  {/if}
   {#if !metal}<ChoiceGroup
       label={m.buckle}
       value={value.buckle}
@@ -109,28 +136,6 @@
       ]}
       onchange={(buckle) => patch({ buckle })}
     />{/if}
-  <div class="buckle">
-    <p class="section-label">{m.finish}</p>
-    <SegmentedControl
-      label={m.finish}
-      value={custom ? 'custom' : 'case'}
-      options={[
-        { value: 'case', label: m.case },
-        { value: 'custom', label: m.custom },
-      ]}
-      onchange={(mode) => patch({ buckleFinish: mode === 'case' ? 'case' : 'steel' })}
-    />
-  </div>
-  {#if custom}<ChoiceGroup
-      label={m.finish}
-      value={value.buckleFinish ?? 'steel'}
-      options={BUCKLE_FINISHES.filter((finish) => finish !== 'case').map((finish) => ({
-        value: finish,
-        label: m.finishes[finish],
-      }))}
-      onchange={(buckleFinish) =>
-        patch({ buckleFinish: buckleFinish as StrapConfig['buckleFinish'] })}
-    />{/if}
 </div>
 
 <style>
@@ -139,15 +144,9 @@
     gap: 22px;
   }
   .note {
-    color: var(--ink-soft);
-  }
-  .note {
     margin: -10px 0 0;
+    color: var(--ink-soft);
     font-size: var(--text-s);
     line-height: 1.5;
-  }
-  .buckle {
-    border-top: 1px solid var(--control-line);
-    padding-top: 20px;
   }
 </style>

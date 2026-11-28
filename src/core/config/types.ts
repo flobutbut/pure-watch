@@ -57,6 +57,8 @@ export interface BezelConfig {
   width: number;
   height: number;
   finish: string;
+  /** Teinte de la lunette : comme le boîtier, sans traitement, ou noir PVD. */
+  treatment?: string;
   /** Clockwise position of the bezel's zero marker, in degrees. */
   angleDeg: number;
   type: Open<

@@ -1,7 +1,13 @@
 import type { WatchConfig } from './types';
 import { shapeRadius } from '../geometry/case-shape';
 
-export const DEFAULT_BEZEL_LAYOUT = { shape: 'case', width: 1, height: 1, finish: 'case' };
+export const DEFAULT_BEZEL_LAYOUT = {
+  shape: 'case',
+  width: 1,
+  height: 1,
+  finish: 'case',
+  treatment: 'case',
+};
 export const BEZEL_SHAPES = [
   'case',
   'round',
@@ -11,14 +17,9 @@ export const BEZEL_SHAPES = [
   'rectangle',
   'tonneau',
 ] as const;
-export const BEZEL_FINISHES = [
-  'case',
-  'mixed',
-  'polished',
-  'brushed',
-  'sandblasted',
-  'pvd-black',
-] as const;
+export const BEZEL_FINISHES = ['case', 'mixed', 'polished', 'brushed', 'sandblasted'] as const;
+/** Comme le boîtier, sans traitement, ou noir PVD : la teinte, séparée de la finition. */
+export const BEZEL_TREATMENTS = ['case', 'none', 'pvd-black'] as const;
 export type BezelLayout = typeof DEFAULT_BEZEL_LAYOUT;
 export function bezelLayout(config: WatchConfig): BezelLayout {
   const b = config.bezel;
@@ -27,6 +28,7 @@ export function bezelLayout(config: WatchConfig): BezelLayout {
   return {
     shape: BEZEL_SHAPES.some((s) => s === b.shape) ? b.shape : 'case',
     finish: BEZEL_FINISHES.some((s) => s === b.finish) ? b.finish : 'case',
+    treatment: BEZEL_TREATMENTS.some((s) => s === b.treatment) ? b.treatment! : 'case',
     width: bounded(b.width, 0.7, 1.8),
     height: bounded(b.height, 1, 1.6),
   };
@@ -41,16 +43,15 @@ export function bezelShape(config: WatchConfig): string {
   return hasBezelInsert(config) ? 'round' : b.shape === 'case' ? config.case.shape : b.shape;
 }
 export function bezelMetalConfig(config: WatchConfig): WatchConfig {
-  const { finish } = bezelLayout(config);
-  if (finish === 'case') return config;
-  // A bezel of its own is either black PVD over the mixed finish, or a bare metal finish.
+  const { finish, treatment } = bezelLayout(config);
+  if (finish === 'case' && treatment === 'case') return config;
+  // Each of finish and treatment either follows the case or is the bezel's own.
   return {
     ...config,
     case: {
       ...config.case,
-      ...(finish === 'pvd-black'
-        ? { finish: 'mixed', treatment: 'pvd-black' }
-        : { finish, treatment: 'none' }),
+      ...(finish === 'case' ? {} : { finish }),
+      ...(treatment === 'case' ? {} : { treatment }),
     },
   };
 }

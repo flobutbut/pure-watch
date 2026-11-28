@@ -8,9 +8,13 @@
     current = $state<string | null>(null);
   }
 
-  /** Crée le groupe de lignes du composant courant (`SettingGroup`). */
+  /**
+   * Groupe de lignes du composant courant (`SettingGroup`), ou celui d'un parent : un panneau
+   * qui en fournit un (`provideSettingGroup` dans son script) n'a qu'une ligne ouverte à la
+   * fois, quels que soient les sous-composants qui posent ses lignes.
+   */
   export function provideSettingGroup(): OpenRow {
-    return setContext(GROUP, new OpenRow());
+    return getContext<OpenRow | undefined>(GROUP) ?? setContext(GROUP, new OpenRow());
   }
 
   function settingGroup(): OpenRow | undefined {

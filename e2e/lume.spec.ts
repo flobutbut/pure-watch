@@ -138,6 +138,7 @@ test('les index imprimés gardent leur couleur et la luminescence peut être ret
   await indicesPanel(page).click();
   await page.getByRole('radio', { name: 'Sans insert', exact: true }).click();
   await page.getByRole('button', { name: 'Imprimé', exact: true }).click();
+  await openRow(page, 'Encre');
   await (await hexField(page)).fill('#1A2B3C');
   await closePanel(page);
   expect(payload(page)).toMatchObject({

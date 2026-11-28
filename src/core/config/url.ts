@@ -10,7 +10,7 @@ import { withoutSeconds } from './seconds';
 import { normalizeNumerals } from './numerals';
 import { DEFAULT_LUME, normalizeLume, lumePigment } from './lume';
 import { HAND_STYLES } from './hands';
-import { BEZEL_SHAPES, BEZEL_FINISHES } from './bezel';
+import { BEZEL_SHAPES, BEZEL_FINISHES, BEZEL_TREATMENTS } from './bezel';
 import { LUG_JOINS } from './lugs';
 import { caseConstruction, casePreset, type CaseConstruction } from './case-construction';
 import { detailsSchema, cleanDetails } from './details';
@@ -52,6 +52,7 @@ const V1_DEFAULTS = {
     width: 1,
     height: 1,
     finish: 'case',
+    treatment: 'case',
   },
   dial: {
     ...FROZEN_DIAL,
@@ -355,6 +356,7 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
   bf: field('details', detailsSchema),
   bk: field('dial.gloss', id, { matte: 1, satin: 2, gloss: 3 }),
   bn: field('case.treatment', id, { none: 1, 'pvd-black': 2, patina: 3 }),
+  bp: field('bezel.treatment', z.enum(BEZEL_TREATMENTS)),
   bm: field('dial.indices.metal', z.enum(METAL_SHADES), {
     steel: 1,
     'gold-yellow': 2,

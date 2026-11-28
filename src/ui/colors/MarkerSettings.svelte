@@ -23,7 +23,9 @@
   import SegmentedControl from '../kit/SegmentedControl.svelte';
   import Button from '../kit/Button.svelte';
   import DetailRange from './DetailRange.svelte';
-  import ColorField, { CUSTOM } from './ColorField.svelte';
+  import { CUSTOM } from './ColorField.svelte';
+  import TintRow from './TintRow.svelte';
+  import SettingGroup from '../kit/SettingGroup.svelte';
   import MaterialField from './MaterialField.svelte';
   import LumeControls from './LumeControls.svelte';
   import IndexOverrides from './IndexOverrides.svelte';
@@ -136,19 +138,16 @@
       onchange={(numerals) => onchange(indices, { ...details, numerals })}
     >
       {#snippet ink()}
-        <ColorField
-          label={t().colors.color}
+        <TintRow
+          label={t().material.inkColor}
           value={targetColor(config, 'numerals')}
-          {presets}
-          modes={[
-            { value: 'match', label: t().colors.dialInk },
-            { value: CUSTOM, label: t().colors.custom },
-          ]}
-          mode={indices.numeralColor === 'match' ? 'match' : CUSTOM}
-          onmode={(mode) =>
+          source={indices.numeralColor === 'match' ? 'match' : CUSTOM}
+          sources={[{ value: 'match', label: t().colors.dialInk }]}
+          onsource={(mode) =>
             patch({
               numeralColor: mode === 'match' ? 'match' : normalizeHex(numeralColor(config.dial))!,
             })}
+          {presets}
           onchange={(numeralColor) => patch({ numeralColor })}
           {oncommit}
         />
@@ -204,13 +203,15 @@
       onchange={(indexRadius) => patch({ indexRadius })}
     />
     {#if indices.material === 'lacquer' || (indices.material === 'print' && !indices.lume)}
-      <ColorField
-        label={t().colors.color}
-        value={indices.color}
-        {presets}
-        onchange={(color) => patch({ color })}
-        {oncommit}
-      />
+      <SettingGroup>
+        <TintRow
+          label={indices.material === 'lacquer' ? t().settings.rows.lacquer : t().settings.rows.ink}
+          value={indices.color}
+          {presets}
+          onchange={(color) => patch({ color })}
+          {oncommit}
+        />
+      </SettingGroup>
     {/if}
     <LumeControls
       value={lumeChoice(indices)}

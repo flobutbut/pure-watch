@@ -190,10 +190,9 @@ catalogue (`dialTextureName`, `src/ui/colors/texture-names.ts`).
 
 ### Réglage de couleur : `ColorField` (`src/ui/colors`)
 
-`ColorField` est **l'éditeur** d'une teinte : `TintRow` l'emploie en forme compacte
-(`compact`). Les panneaux pas encore décrits par leurs capacités l'emploient encore seul, en
-forme complète ; ils passeront à `TintRow` en migrant vers `PartSettings`. Toujours dans cet
-ordre :
+`ColorField` est **l'éditeur** d'une teinte, et seulement cela : seule `TintRow` l'emploie,
+en forme compacte (`compact`). Aucun panneau ne pose un `ColorField` directement. Toujours
+dans cet ordre :
 
 1. un libellé (`.section-label`), omis seulement quand le titre du panneau nomme déjà la
    couleur et qu'il n'y a pas de mode ;
@@ -336,8 +335,12 @@ horaires proposent les mêmes aspects d'index en un seul choix (`INDEX_ASPECTS`)
 **réhaut** (`rehaut` : comme le cadran, matière du boîtier ou couleur libre, puis l'encre et
 l'accent de ses graduations ; profil en tête, graduations en fin), l'**insert de lunette**
 (`bezel`) et le **disque de date** (`date` : blanc, noir ou comme le cadran, en pastilles).
-Toutes les teintes des panneaux de pièce passent désormais par `PartSettings` ; seuls le
-bracelet souple, les chiffres et les réglages heure par heure gardent leur `ColorField`. Une
+Les réglages propres à une pièce qui ne passent pas par `PartSettings` (bracelet, matière des
+chiffres, repères horaires, réglages heure par heure, impressions et aiguilles des
+sous-cadrans, finition et traitement de la lunette) composent directement les mêmes lignes
+(`TintRow`, `ChoiceRow`, `TextRow`) : toute teinte d'un panneau est une `TintRow`. Le panneau
+(`ColorPanel`) fournit un seul groupe de lignes (`provideSettingGroup`) : une seule ligne est
+ouverte à la fois dans tout le panneau, quels que soient les composants qui la posent. Une
 zone commence par sa surface, « Aspect d'origine » (elle suit le cadran) ou « Personnalisée »
 (matière, texture et brillance propres). Les sources de teinte (`TINT_SOURCES`) et les
 libellés de `settings` sont partagés : une même source porte le même nom partout.

@@ -24,7 +24,8 @@
   import { i18n } from '../i18n.svelte';
   import { DETAIL_SETTINGS } from './detail-settings';
   import DetailRange from './DetailRange.svelte';
-  import ColorField from './ColorField.svelte';
+  import TintRow from './TintRow.svelte';
+  import SettingGroup from '../kit/SettingGroup.svelte';
   import SegmentedControl from '../kit/SegmentedControl.svelte';
   import ChoiceGroup from '../kit/ChoiceGroup.svelte';
   let {
@@ -205,13 +206,17 @@
                 : { metal: undefined, ...aspectSurface(aspect as IndexAspect) },
             )}
         />
-        {#if indices.material !== 'metal'}<ColorField
-            {oncommit}
-            {presets}
-            label={m.color}
-            value={indices.color}
-            onchange={(color) => patch({ color })}
-          />{/if}
+        {#if indices.material !== 'metal'}
+          <SettingGroup>
+            <TintRow
+              label={m.color}
+              value={indices.color}
+              {presets}
+              onchange={(color) => patch({ color })}
+              {oncommit}
+            />
+          </SettingGroup>
+        {/if}
         <DetailRange
           label={m.length}
           value={indices.indexLength}
