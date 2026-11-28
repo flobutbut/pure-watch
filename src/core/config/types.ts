@@ -8,6 +8,7 @@
 
 import type { WatchDetails } from './details';
 import type { CaseConstruction } from './case-construction';
+import type { DialGloss, DialMaterial, DialTexture } from './dial-finishes';
 
 type Open<T extends string> = T | (string & {});
 
@@ -86,36 +87,12 @@ export interface RehautConfig {
 export interface DialConfig {
   size: Open<'compact' | 'balanced' | 'open'>;
   shape: Open<'round' | 'cushion' | 'tonneau' | 'octagon' | 'square' | 'rectangle'>;
-  material: Open<'metal' | 'enamel' | 'mother-of-pearl' | 'stone' | 'meteorite' | 'wood' | 'straw'>;
-  finish: Open<
-    | 'matte'
-    | 'sunburst'
-    | 'grained'
-    | 'guilloche'
-    | 'guilloche-woven-3'
-    | 'guilloche-chevron'
-    | 'guilloche-spiral-diamonds'
-    | 'guilloche-honeycomb'
-    | 'guilloche-rice'
-    | 'guilloche-fans'
-    | 'perlage'
-    | 'enamel'
-    | 'iridescent-pearl'
-    | 'iridescent-oil'
-    | 'lacquer'
-    | 'fume' // Read-only legacy value; normalized to sunburst plus the fumé effect.
-    | 'clous-de-paris'
-    | 'linen'
-    | 'azure'
-    | 'concentric'
-    | 'vertical-brushed'
-    | 'hammered'
-    | 'leather'
-    | 'circular-brushed'
-    | 'tapisserie'
-    | 'waves'
-    | 'scales'
-  >;
+  /** Métal coloré, ou matière à teinte propre (nacre, huile). */
+  material: DialMaterial;
+  /** Motif ou grain de la surface (`DIAL_TEXTURE_IDS`). */
+  texture: Open<DialTexture>;
+  /** Mat, satiné ou brillant ; sur l'uni, brillant est le laqué. */
+  gloss: DialGloss;
   color: HexColor;
   pattern: string | null;
   chapterRing: Open<'none' | 'railroad' | 'dots' | 'ticks' | 'five-minute'>;

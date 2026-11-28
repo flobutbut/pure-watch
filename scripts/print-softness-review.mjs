@@ -24,7 +24,7 @@ try {
   await page.evaluate(async () => {
     const r = window.__cushionReview;
     r.config.dial.color = '#F2F0EA';
-    r.config.dial.finish = 'matte';
+    Object.assign(r.config.dial, { material: 'metal', texture: 'plain', gloss: 'matte' });
     r.config.dial.indices.numerals = 'all';
     r.config.dial.indices.numeralFont = 'sans';
     r.config.dial.chapterRing = 'railroad';

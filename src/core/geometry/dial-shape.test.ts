@@ -10,10 +10,10 @@ import { watchDimensions, proportionsForDiameter } from './dimensions';
 const catalog = parseCatalog(rawCatalog);
 
 describe('dial contours', () => {
-  it('places shape and aperture rows before dial finish and exposes all six shapes', () => {
+  it('places shape and aperture rows before the dial material and exposes all six shapes', () => {
     const i = catalog.rows.findIndex((row) => row.id === 'dial-shape');
     expect(catalog.rows[i + 1]!.id).toBe('dial-size');
-    expect(catalog.rows[i + 2]!.id).toBe('dial-finish');
+    expect(catalog.rows[i + 2]!.id).toBe('dial-material');
     expect(catalog.rows[i]!.variants.map((v) => v.value)).toEqual([...DIAL_SHAPES]);
   });
 

@@ -35,7 +35,7 @@ it('refreshes dependent previews for the aperture, without invalidating hands fo
   square.dial.shape = 'square';
   const recoloured = structuredClone(round);
   recoloured.dial.color = '#fedcba';
-  for (const rowId of ['case-shape', 'crystal', 'hands', 'seconds', 'dial-finish']) {
+  for (const rowId of ['case-shape', 'crystal', 'hands', 'seconds', 'dial-texture']) {
     const row = catalog.rows.find((r) => r.id === rowId)!;
     const request: PartRequest = {
       rowId,
@@ -59,7 +59,7 @@ it('refreshes bezel-dependent previews without invalidating hands or isolated di
   const config = defaultConfig();
   const changed = structuredClone(config);
   changed.bezel.type = 'fluted';
-  for (const rowId of ['case-shape', 'crystal', 'hands', 'dial-finish']) {
+  for (const rowId of ['case-shape', 'crystal', 'hands', 'dial-texture']) {
     const row = catalog.rows.find((r) => r.id === rowId)!;
     const request: PartRequest = {
       rowId,
@@ -70,7 +70,7 @@ it('refreshes bezel-dependent previews without invalidating hands or isolated di
       pixelRatio: 1,
     };
     const same = renderer.cacheKey(request) === renderer.cacheKey({ ...request, config: changed });
-    expect(same).toBe(rowId === 'hands' || rowId === 'dial-finish');
+    expect(same).toBe(rowId === 'hands' || rowId === 'dial-texture');
   }
   renderer.dispose();
 });
@@ -91,7 +91,7 @@ it('updates the dial and hands for rehaut width, but only rehaut previews for it
     'crystal',
     'hands',
     'seconds',
-    'dial-finish',
+    'dial-texture',
     'chapter-ring',
     'indices',
   ]) {
@@ -125,7 +125,7 @@ it('refreshes aperture-dependent previews when the dial opening changes', () => 
     'crystal',
     'hands',
     'seconds',
-    'dial-finish',
+    'dial-texture',
     'chapter-ring',
     'indices',
     'rehaut',

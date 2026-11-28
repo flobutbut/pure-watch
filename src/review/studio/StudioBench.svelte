@@ -9,7 +9,7 @@
   import { onDestroy, onMount } from 'svelte';
   import type { WatchConfig } from '../../core/config/types';
   import type { Refinement } from '../../render3d/refinement';
-  import { ambienceFor, NIGHT_AMBIENCE } from '../../ui/ambience';
+  import { dialAmbience, NIGHT_AMBIENCE } from '../../ui/ambience';
   import Button from '../../ui/kit/Button.svelte';
   import Checkbox from '../../ui/kit/Checkbox.svelte';
   import SegmentedControl from '../../ui/kit/SegmentedControl.svelte';
@@ -32,7 +32,7 @@
   }
   let { config, refinement, configLink, textureSize, keyScale }: Props = $props();
 
-  const ambience = $derived(config.view.night ? NIGHT_AMBIENCE : ambienceFor(config.dial));
+  const ambience = $derived(config.view.night ? NIGHT_AMBIENCE : dialAmbience(config.dial));
 
   const BACKDROPS = $derived([
     { value: 'ambience', label: 'Ambiance', color: ambience.base },

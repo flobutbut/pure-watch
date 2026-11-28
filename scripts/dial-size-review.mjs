@@ -27,7 +27,7 @@ try {
     const r = window.__cushionReview;
     r.config.bezel.type = 'rounded';
     r.config.crown.style = 'fluted';
-    r.config.dial.finish = 'sunburst';
+    Object.assign(r.config.dial, { material: 'metal', texture: 'sunburst', gloss: 'satin' });
     r.config.dial.color = '#173548';
     r.config.dial.indices.style = 'baton-facet';
     r.config.dial.indices.numerals = 'none';

@@ -1,14 +1,29 @@
-/** Stable wire identifiers. Retired identifiers remain reserved for existing links. */
-export const DIAL_FINISH_IDS = {
-  matte: 1,
+/**
+ * Surface du cadran en trois réglages (documentation/correspondance-finitions-cadran.md) :
+ * la matière, la texture et la brillance. Le rendu, lui, garde un identifiant unique par
+ * aspect étudié (`dialFinish`), que seule cette traduction connaît.
+ */
+
+/** Métal coloré, ou matière à teinte propre. */
+export const DIAL_MATERIALS = ['metal', 'mother-of-pearl', 'oil'] as const;
+export type DialMaterial = (typeof DIAL_MATERIALS)[number];
+export function isDialMaterial(value: unknown): value is DialMaterial {
+  return (DIAL_MATERIALS as readonly unknown[]).includes(value);
+}
+
+/** Trois niveaux, du plus diffus au plus net. Sur l'uni, Brillant est le laqué. */
+export const DIAL_GLOSSES = ['matte', 'satin', 'gloss'] as const;
+export type DialGloss = (typeof DIAL_GLOSSES)[number];
+export function isDialGloss(value: unknown): value is DialGloss {
+  return (DIAL_GLOSSES as readonly unknown[]).includes(value);
+}
+
+/** Wire identifiers of the textures in configuration links. Append; never renumber. */
+export const DIAL_TEXTURE_IDS = {
+  plain: 1,
   sunburst: 2,
   grained: 3,
   guilloche: 4,
-  enamel: 5,
-  'iridescent-pearl': 6,
-  'iridescent-oil': 7,
-  lacquer: 8,
-  fume: 9,
   'clous-de-paris': 10,
   linen: 11,
   concentric: 12,
@@ -29,7 +44,96 @@ export const DIAL_FINISH_IDS = {
   perlage: 27,
   azure: 28,
 } as const;
-export type DialFinish = Exclude<keyof typeof DIAL_FINISH_IDS, 'fume'>;
-export function isDialFinish(value: unknown): value is DialFinish {
-  return typeof value === 'string' && value !== 'fume' && Object.hasOwn(DIAL_FINISH_IDS, value);
+export type DialTexture = keyof typeof DIAL_TEXTURE_IDS;
+export const DIAL_TEXTURES = Object.keys(DIAL_TEXTURE_IDS) as DialTexture[];
+export function isDialTexture(value: unknown): value is DialTexture {
+  return typeof value === 'string' && Object.hasOwn(DIAL_TEXTURE_IDS, value);
+}
+
+/** Familles de textures, dans l'ordre où la grille et le panneau les présentent. */
+export const DIAL_TEXTURE_GROUPS = {
+  plain: ['plain'],
+  brushed: ['sunburst', 'concentric', 'vertical-brushed', 'circular-brushed'],
+  guilloche: [
+    'guilloche',
+    'guilloche-woven-3',
+    'guilloche-chevron',
+    'guilloche-spiral-diamonds',
+    'guilloche-honeycomb',
+    'guilloche-rice',
+    'guilloche-fans',
+  ],
+  motif: [
+    'grained',
+    'perlage',
+    'clous-de-paris',
+    'tapisserie',
+    'waves',
+    'scales',
+    'hammered',
+    'topographic',
+  ],
+  material: ['linen', 'leather'],
+  /** Réservé à l'anneau, aux sous-cadrans et à la réserve. */
+  secondary: ['azure'],
+} as const satisfies Record<string, readonly DialTexture[]>;
+
+/**
+ * Niveau qui reproduit exactement l'aspect étudié de chaque texture : c'est le rendu
+ * enregistré par `dial-finish-snapshot.test.ts`. Les autres niveaux s'en écartent.
+ */
+export const REFERENCE_GLOSS: Readonly<Record<DialTexture, DialGloss>> = {
+  plain: 'matte',
+  sunburst: 'satin',
+  grained: 'satin',
+  guilloche: 'satin',
+  'clous-de-paris': 'satin',
+  linen: 'matte',
+  concentric: 'satin',
+  'vertical-brushed': 'satin',
+  hammered: 'satin',
+  leather: 'matte',
+  'circular-brushed': 'satin',
+  tapisserie: 'satin',
+  waves: 'satin',
+  scales: 'satin',
+  topographic: 'matte',
+  'guilloche-woven-3': 'satin',
+  'guilloche-chevron': 'satin',
+  'guilloche-spiral-diamonds': 'satin',
+  'guilloche-honeycomb': 'satin',
+  'guilloche-rice': 'satin',
+  'guilloche-fans': 'satin',
+  perlage: 'satin',
+  azure: 'satin',
+};
+
+/** Ce que le cadran décrit, tel que le lisent le rendu et l'interface. */
+export interface DialSurfaceChoice {
+  material?: string;
+  texture: string;
+  gloss?: string;
+}
+
+/**
+ * Identifiant de rendu d'une surface : l'aspect étudié auquel elle correspond. La nacre et
+ * l'huile ont le leur ; l'uni brillant est le laqué ; les autres gardent leur texture.
+ */
+export function dialFinish(surface: DialSurfaceChoice): string {
+  if (surface.material === 'mother-of-pearl') return 'iridescent-pearl';
+  if (surface.material === 'oil') return 'iridescent-oil';
+  if (surface.texture === 'plain' || !isDialTexture(surface.texture))
+    return surface.gloss === 'gloss' ? 'lacquer' : 'matte';
+  return surface.texture;
+}
+
+/** Une matière à teinte propre ignore la couleur, la texture et la brillance choisies. */
+export function hasOwnSurface(surface: { material?: string }): boolean {
+  return surface.material === 'mother-of-pearl' || surface.material === 'oil';
+}
+
+/** Brillance effective : celle choisie, sinon celle de référence de la texture. */
+export function dialGloss(surface: DialSurfaceChoice): DialGloss {
+  if (isDialGloss(surface.gloss)) return surface.gloss;
+  return isDialTexture(surface.texture) ? REFERENCE_GLOSS[surface.texture] : 'matte';
 }

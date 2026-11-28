@@ -94,7 +94,7 @@ describe('fiche d’identité', () => {
 
   it('ne donne pas de RAL pour une teinte de finition', () => {
     const config = defaultConfig();
-    config.dial.finish = 'sunburst';
+    config.dial.texture = 'sunburst';
     config.dial.color = '#1E3A6B';
     const all = identitySections(visibleRows(catalog.rows, config), config).flatMap(
       (s) => s.traits,

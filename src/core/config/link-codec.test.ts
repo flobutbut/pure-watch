@@ -49,7 +49,9 @@ describe('format compact des liens', () => {
 
   it('garde le sens des liens déjà partagés', () => {
     // Frozen: if this fails, format 2 changed and links in circulation would be misread.
-    const shared = '#2AAMFCAYGCQESAxYCGQQaCB0CHgkiASUDJmDywjAvAg';
+    // Re-frozen on 28 November 2026: the dial finish became material, texture and gloss,
+    // and old links were knowingly given up (documentation/liens-configuration.md).
+    const shared = '#2AAMFCAYGCQESAxYCGQQaCB0CHgkiASUDJmDywjAvAnIC';
     expect(decodeConfigHash(shared, catalog)).toEqual({
       config: blackTonneauPilot(),
       notice: '',

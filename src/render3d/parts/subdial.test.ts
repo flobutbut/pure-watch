@@ -120,7 +120,7 @@ describe('sous-cadran de la petite seconde', () => {
     const disc = parts.dial.getObjectByName('subdial')!.children[0] as THREE.Mesh;
     expect(disc.position.z).toBeGreaterThan(0);
     expect(library.dial).toHaveBeenCalledWith(
-      expect.objectContaining({ dial: expect.objectContaining({ finish: 'azure' }) }),
+      expect.objectContaining({ dial: expect.objectContaining({ texture: 'azure' }) }),
       expect.any(Number),
     );
     expect(azureSvg(5).match(/<circle/g)!.length).toBeGreaterThan(60);

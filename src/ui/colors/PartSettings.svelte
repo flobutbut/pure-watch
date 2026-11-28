@@ -1,0 +1,175 @@
+<script lang="ts">
+  /**
+   * Panneau générique d'une pièce (documentation/design-system.md, « Panneau de pièce ») :
+   * il lit les capacités de la pièce (`partCapabilities`) et affiche une ligne par réglage,
+   * dans l'ordre canonique des sections. Rien n'y est propre à une pièce : une pièce s'ajoute
+   * dans `src/core/config/capabilities.ts`, pas ici.
+   *
+   * - `lead` : le choix de la ligne de grille (carrousel), en tête du panneau ;
+   * - les lignes, rangées par section dans un seul `SettingGroup` : une seule ouverte à la fois ;
+   * - `design` : le dessin et les dimensions propres à la pièce, en dernier.
+   */
+  import type { Snippet } from 'svelte';
+  import {
+    SECTION_ORDER,
+    TINT_SOURCES,
+    partCapabilities,
+    setChoice,
+    setPlacement,
+    setRange,
+    setTint,
+    type CapablePart,
+    type ChoiceSetting,
+    type RangeSetting,
+    type Setting,
+    type SettingSection,
+    type TintSetting,
+    type TintSource,
+  } from '../../core/config/capabilities';
+  import type { WatchConfig } from '../../core/config/types';
+  import { t } from '../i18n.svelte';
+  import ChoiceRow from '../kit/ChoiceRow.svelte';
+  import RangeRow from '../kit/RangeRow.svelte';
+  import SettingGroup from '../kit/SettingGroup.svelte';
+  import SettingRow from '../kit/SettingRow.svelte';
+  import { CUSTOM } from './ColorField.svelte';
+  import TextureRow from './TextureRow.svelte';
+  import TintRow from './TintRow.svelte';
+
+  let {
+    part,
+    config,
+    presets,
+    onchange,
+    oncommit,
+    lead,
+    design,
+  }: {
+    part: CapablePart;
+    config: WatchConfig;
+    presets: { name: string; color: string }[];
+    onchange: (config: WatchConfig) => void;
+    oncommit?: () => void;
+    lead?: Snippet;
+    design?: Snippet;
+  } = $props();
+
+  const capabilities = $derived(partCapabilities(part, config));
+  const sections = $derived(
+    SECTION_ORDER.map((section) => ({
+      section,
+      settings: capabilities.settings.filter((setting) => setting.section === section),
+    })).filter((group) => group.settings.length),
+  );
+  /** Sur l'uni, le niveau brillant est le laqué : la ligne le dit. */
+  const plain = $derived(
+    capabilities.settings.some(
+      (setting) => setting.kind === 'texture' && setting.value === 'plain',
+    ),
+  );
+  const isSource = (value: string): value is TintSource =>
+    (TINT_SOURCES as readonly string[]).includes(value);
+  const m = $derived(t().settings);
+  const heading = (section: SettingSection) => m.sections[section];
+
+  function chooseSource(setting: TintSetting, source: string) {
+    // Passer en teinte libre part de la teinte rendue : la montre ne change pas d'un coup.
+    onchange(
+      setTint(
+        part,
+        config,
+        setting.id,
+        source === CUSTOM ? setting.resolved : (source as TintSource),
+      ),
+    );
+  }
+  function options(setting: ChoiceSetting) {
+    const labels: Record<string, string> =
+      setting.id === 'material' ? m.materials : setting.id === 'gloss' ? m.glosses : m.links;
+    return setting.options.map((value) => ({ value, label: labels[value] ?? value }));
+  }
+  const rangeLabel = (range: RangeSetting, texture?: string) =>
+    range.id === 'size'
+      ? texture === 'grained'
+        ? m.rows.grainSize
+        : m.rows.size
+      : m.rows[range.id];
+</script>
+
+{#snippet row(setting: Setting)}
+  {#if setting.kind === 'tint' && setting.fixed}
+    <SettingRow label={m.rows[setting.id]} value={m.ownTint} swatch={setting.resolved} />
+  {:else if setting.kind === 'tint'}
+    <TintRow
+      label={m.rows[setting.id]}
+      value={setting.resolved}
+      source={isSource(setting.value) ? setting.value : CUSTOM}
+      sources={setting.sources.map((source) => ({ value: source, label: m.sources[source] }))}
+      onsource={(source) => chooseSource(setting, source)}
+      placement={setting.placement && {
+        label: m.placement,
+        value: setting.placement.value,
+        options: setting.placement.options.map((value) => ({
+          value,
+          label: m.placements[value],
+        })),
+        onchange: (value) => onchange(setPlacement(part, config, setting.id, value)),
+      }}
+      {presets}
+      onchange={(hex) => onchange(setTint(part, config, setting.id, hex))}
+      {oncommit}
+    />
+  {:else if setting.kind === 'choice'}
+    <ChoiceRow
+      label={m.rows[setting.id]}
+      value={setting.value}
+      options={options(setting)}
+      summary={setting.id === 'gloss' && plain && setting.value === 'gloss'
+        ? m.lacquered
+        : undefined}
+      onchange={(value) => onchange(setChoice(part, config, setting.id, value))}
+    />
+  {:else if setting.kind === 'range'}
+    <RangeRow
+      label={rangeLabel(setting)}
+      value={setting.value}
+      min={setting.min}
+      max={setting.max}
+      onchange={(value) => onchange(setRange(part, config, setting.id, value))}
+    />
+  {:else}
+    <TextureRow
+      label={m.rows.texture}
+      {setting}
+      rangeLabel={(range) => rangeLabel(range, setting.value)}
+      onchange={(texture) => onchange(setChoice(part, config, 'texture', texture))}
+      onrange={(range, value) => onchange(setRange(part, config, range.id, value))}
+    />
+  {/if}
+{/snippet}
+
+<div class="part-settings">
+  {#if lead}{@render lead()}{/if}
+  <!-- One group for the whole panel: opening any row closes the one open before. -->
+  <SettingGroup>
+    {#each sections as group (group.section)}
+      <section class="section" aria-label={heading(group.section)}>
+        {#each group.settings as setting (setting.id)}{@render row(setting)}{/each}
+      </section>
+    {/each}
+  </SettingGroup>
+  {#if design}{@render design()}{/if}
+</div>
+
+<style>
+  .part-settings {
+    display: grid;
+    gap: 22px;
+    min-width: 0;
+    margin-bottom: 20px;
+  }
+  .section {
+    display: grid;
+    min-width: 0;
+  }
+</style>

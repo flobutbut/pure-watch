@@ -42,6 +42,8 @@ export interface ColorChoice {
   bezelLayout?: BezelLayout;
   color: HexColor | 'match';
   finish: string;
+  /** Cadran : matière, texture et brillance, réglées dans le même panneau que sa couleur. */
+  dialSurface?: Pick<WatchConfig['dial'], 'material' | 'texture' | 'gloss'>;
   /**
    * Chiffres et index : le même panneau règle aussi leur taille et leur distance au centre.
    * Pour les index, `size` est la longueur et `width` la largeur, réglées séparément.
@@ -159,6 +161,15 @@ function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice 
           ? config.hands.color
           : config.hands.second.color,
     finish: config.hands.finish,
+    ...(target === 'dial'
+      ? {
+          dialSurface: {
+            material: config.dial.material,
+            texture: config.dial.texture,
+            gloss: config.dial.gloss,
+          },
+        }
+      : {}),
     ...(target === 'hands'
       ? {
           lume: lumeChoice(config.hands),
@@ -300,6 +311,15 @@ function withBaseColorChoice(
     return {
       ...config,
       hands: { ...config.hands, second: { ...config.hands.second, color: choice.color } },
+    };
+  if (target === 'dial')
+    return {
+      ...config,
+      dial: {
+        ...config.dial,
+        ...choice.dialSurface,
+        color: choice.color === 'match' ? config.dial.color : choice.color,
+      },
     };
   if (choice.color === 'match') return config;
   return { ...config, dial: { ...config.dial, color: choice.color } };

@@ -11,6 +11,7 @@ import { parseCatalog } from '../core/catalog/load';
 import { decodeConfigHash, encodeConfigHash } from '../core/config/url';
 import { ambienceFor } from '../ui/ambience';
 import { hasIntrinsicColor } from '../core/config/dial';
+import { REFERENCE_GLOSS } from '../core/config/dial-finishes';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -114,7 +115,8 @@ it.each(DIAL_PATTERN_FINISHES)(
     vi.spyOn(textures, 'radialAnisotropyTexture').mockReturnValue(new THREE.CanvasTexture());
     const lib = new MaterialLibrary();
     const config = defaultConfig();
-    config.dial.finish = finish;
+    config.dial.texture = finish;
+    config.dial.gloss = REFERENCE_GLOSS[finish];
     config.dial.color = '#3570A1';
     const material = lib.dial(config);
     expect(material.color.getHexString()).toBe('3570a1');
@@ -167,19 +169,19 @@ it('forms pointed spiral facets with a closed angular seam and a smooth centre',
   }
 });
 
-// Azurage is offered directly in the mini-dial finish chooser.
+// Azurage is offered directly in the mini-dial texture chooser.
 it.each(DIAL_PATTERN_FINISHES.filter((finish) => finish !== 'azure'))(
   '%s: catalog, old wire identifiers, custom colour and ambience remain consistent',
   (finish) => {
     const catalog = parseCatalog(rawCatalog);
     expect(
-      catalog.rows.find((r) => r.id === 'dial-finish')!.variants.some((v) => v.value === finish),
+      catalog.rows.find((r) => r.id === 'dial-texture')!.variants.some((v) => v.value === finish),
     ).toBe(true);
     const config = defaultConfig();
-    config.dial.finish = finish;
+    config.dial.texture = finish;
     config.dial.color = '#213FAC';
     expect(decodeConfigHash(encodeConfigHash(config), catalog)).toEqual({ config, notice: '' });
-    expect(hasIntrinsicColor(finish)).toBe(false);
+    expect(hasIntrinsicColor(config.dial)).toBe(false);
     for (const color of ['#213FAC', '#EDE4D1']) {
       const ambience = ambienceFor({ finish, color });
       expect(ambience.key).toBe(`${finish}:${color}`);

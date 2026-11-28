@@ -4,15 +4,22 @@
   import type { HexColor } from '../../core/config/types';
   import { tint } from '../../core/color/names';
   import { i18n, t } from '../i18n.svelte';
+  import Button from '../kit/Button.svelte';
 
   let {
     value,
     presets,
+    compact = false,
     onchange,
     oncommit,
   }: {
     value: string;
     presets: { name: string; color: string }[];
+    /**
+     * Forme compacte (ligne de teinte) : les teintes proposées seules, puis « Personnaliser »
+     * pour les récentes, le spectre, la teinte et le HEX, réunis au même endroit.
+     */
+    compact?: boolean;
     onchange: (value: HexColor) => void;
     oncommit?: () => void;
   } = $props();
@@ -24,9 +31,14 @@
   let spectrum = $state<HTMLButtonElement>();
   let pointer: number | null = null;
   let advanced = $state(false);
+  // A colour outside the presets can only be read and adjusted with the precise controls.
+  let precise = $state(
+    untrack(() => !presets.some((preset) => normalizeHex(preset.color) === normalizeHex(value))),
+  );
   let lastOutput = initial;
   const RECENT_KEY = 'epure:recent-colors:v1';
   const ADVANCED_KEY = 'epure:color-advanced:v1';
+  const PRECISE_KEY = 'epure:color-precise:v1';
   const color = $derived(hsvToHex(hsv.h, hsv.s, hsv.v));
   const valid = $derived(normalizeHex(hexInput) !== null);
   const named = $derived(tint(color, i18n.locale));
@@ -60,6 +72,7 @@
     try {
       recent = storedRecent();
       advanced = localStorage.getItem(ADVANCED_KEY) === 'open';
+      if (localStorage.getItem(PRECISE_KEY) === 'open') precise = true;
     } catch {
       /* Optional convenience. */
     }
@@ -85,6 +98,14 @@
     hsv = { ...next, h: next.s === 0 ? hsv.h : next.h };
     hexInput = hex;
     emit();
+  }
+  function togglePrecise() {
+    precise = !precise;
+    try {
+      localStorage.setItem(PRECISE_KEY, precise ? 'open' : 'closed');
+    } catch {
+      /* Optional convenience. */
+    }
   }
   function chooseHsv(h: number, s: number, v: number) {
     hsv = { h, s: Math.max(0, Math.min(100, s)), v: Math.max(0, Math.min(100, v)) };
@@ -140,115 +161,151 @@
     </div>
   </div>
 
-  {#if recent.length}
-    <div class="recent">
-      <p class="section-label">{t().colors.recent}</p>
-      <div class="swatches" role="group" aria-label={t().colors.recentLabel}>
-        {#each recent as hex (hex)}
-          <button
-            type="button"
-            class="swatch"
-            aria-label={t().colors.reuse(hex)}
-            title={tint(hex, i18n.locale).name}
-            style:--swatch={hex}
-            onclick={() => selectHex(hex)}
-          ></button>
-        {/each}
-      </div>
+  {#if compact}
+    <div class="precise-toggle">
+      <Button variant="quiet" size="compact" aria-expanded={precise} onclick={togglePrecise}>
+        {t().settings.customize}<span class="chevron" aria-hidden="true"></span>
+      </Button>
     </div>
   {/if}
 
-  <div class="custom">
-    <p class="tint" aria-live="polite">
-      <span class="dot" style:--swatch={color}></span>{named.name}
-      {#if named.ral}<span class="tint-ref">≈ RAL {named.ral.code}</span>{/if}
-    </p>
-    <button
-      type="button"
-      class="spectrum"
-      bind:this={spectrum}
-      aria-label={t().colors.spectrum(Math.round(hsv.s), Math.round(hsv.v))}
-      style:--hue={hsvToHex(hsv.h, 100, 100)}
-      onpointerdown={pointerDown}
-      onpointermove={(event) => {
-        if (pointer === event.pointerId) point(event);
-      }}
-      onpointerup={() => {
-        pointer = null;
-      }}
-      onpointercancel={() => {
-        pointer = null;
-      }}
-      onkeydown={spectrumKey}
-    >
-      <span class="cursor" style:left="{hsv.s}%" style:top="{100 - hsv.v}%" style:background={color}
-      ></span>
-    </button>
-    <label class="hue-label">
-      {t().colors.hue} <span>{Math.round(hsv.h)}°</span>
-      <input
-        class="hue"
-        type="range"
-        min="0"
-        max="359"
-        value={hsv.h}
-        oninput={(event) => chooseHsv(Number(event.currentTarget.value), hsv.s, hsv.v)}
-      />
-    </label>
-    <details
-      class="advanced"
-      bind:open={advanced}
-      ontoggle={() => {
-        try {
-          localStorage.setItem(ADVANCED_KEY, advanced ? 'open' : 'closed');
-        } catch {
-          /* Optional convenience. */
-        }
-      }}
-    >
-      <summary>{t().colors.advanced}</summary>
-      <label class="hex-label">
-        <span>HEX</span><span class="hex-preview" style:background={color}></span>
+  {#if !compact || precise}
+    {#if recent.length}
+      <div class="recent">
+        <p class="section-label">{t().colors.recent}</p>
+        <div class="swatches" role="group" aria-label={t().colors.recentLabel}>
+          {#each recent as hex (hex)}
+            <button
+              type="button"
+              class="swatch"
+              aria-label={t().colors.reuse(hex)}
+              title={tint(hex, i18n.locale).name}
+              style:--swatch={hex}
+              onclick={() => selectHex(hex)}
+            ></button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
+    <div class="custom">
+      <p class="tint" aria-live="polite">
+        <span class="dot" style:--swatch={color}></span>{named.name}
+        {#if named.ral}<span class="tint-ref">≈ RAL {named.ral.code}</span>{/if}
+      </p>
+      <button
+        type="button"
+        class="spectrum"
+        bind:this={spectrum}
+        aria-label={t().colors.spectrum(Math.round(hsv.s), Math.round(hsv.v))}
+        style:--hue={hsvToHex(hsv.h, 100, 100)}
+        onpointerdown={pointerDown}
+        onpointermove={(event) => {
+          if (pointer === event.pointerId) point(event);
+        }}
+        onpointerup={() => {
+          pointer = null;
+        }}
+        onpointercancel={() => {
+          pointer = null;
+        }}
+        onkeydown={spectrumKey}
+      >
+        <span
+          class="cursor"
+          style:left="{hsv.s}%"
+          style:top="{100 - hsv.v}%"
+          style:background={color}
+        ></span>
+      </button>
+      <label class="hue-label">
+        {t().colors.hue} <span>{Math.round(hsv.h)}°</span>
         <input
-          aria-label={t().colors.hexCode}
-          aria-invalid={!valid}
-          aria-describedby={!valid ? `${id}-error` : undefined}
-          type="text"
-          value={hexInput}
-          maxlength="7"
-          spellcheck="false"
-          autocomplete="off"
-          onfocus={(event) =>
-            event.currentTarget.parentElement?.scrollIntoView({ block: 'nearest' })}
-          oninput={(event) => {
-            hexInput = event.currentTarget.value;
-            const hex = normalizeHex(hexInput);
-            if (hex) {
-              const text = hexInput;
-              selectHex(hex);
-              hexInput = text;
-            }
-          }}
-          onkeydown={(event) => {
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            oncommit?.();
-          }}
-          onblur={() => {
-            if (normalizeHex(hexInput)) hexInput = color;
-          }}
+          class="hue"
+          type="range"
+          min="0"
+          max="359"
+          value={hsv.h}
+          oninput={(event) => chooseHsv(Number(event.currentTarget.value), hsv.s, hsv.v)}
         />
       </label>
-      {#if !valid}<p id={`${id}-error`} class="error">
-          {t().colors.hexError}
-        </p>{/if}
-    </details>
-  </div>
+      {#if compact}
+        {@render hexField()}
+      {:else}
+        <details
+          class="advanced"
+          bind:open={advanced}
+          ontoggle={() => {
+            try {
+              localStorage.setItem(ADVANCED_KEY, advanced ? 'open' : 'closed');
+            } catch {
+              /* Optional convenience. */
+            }
+          }}
+        >
+          <summary>{t().colors.advanced}</summary>
+          {@render hexField()}
+        </details>
+      {/if}
+    </div>
+  {/if}
 </div>
+
+{#snippet hexField()}
+  <label class="hex-label">
+    <span>HEX</span><span class="hex-preview" style:background={color}></span>
+    <input
+      aria-label={t().colors.hexCode}
+      aria-invalid={!valid}
+      aria-describedby={!valid ? `${id}-error` : undefined}
+      type="text"
+      value={hexInput}
+      maxlength="7"
+      spellcheck="false"
+      autocomplete="off"
+      onfocus={(event) => event.currentTarget.parentElement?.scrollIntoView({ block: 'nearest' })}
+      oninput={(event) => {
+        hexInput = event.currentTarget.value;
+        const hex = normalizeHex(hexInput);
+        if (hex) {
+          const text = hexInput;
+          selectHex(hex);
+          hexInput = text;
+        }
+      }}
+      onkeydown={(event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        oncommit?.();
+      }}
+      onblur={() => {
+        if (normalizeHex(hexInput)) hexInput = color;
+      }}
+    />
+  </label>
+  {#if !valid}<p id={`${id}-error`} class="error">
+      {t().colors.hexError}
+    </p>{/if}
+{/snippet}
 
 <style>
   .color-picker {
     min-width: 0;
+  }
+  .precise-toggle {
+    margin: -4px 0 12px;
+  }
+  .precise-toggle :global(.chevron) {
+    width: 6px;
+    height: 6px;
+    margin: -3px 2px 0 4px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+  }
+  .precise-toggle :global([aria-expanded='true'] .chevron) {
+    rotate: 225deg;
+    margin-top: 3px;
   }
   .swatches {
     display: flex;

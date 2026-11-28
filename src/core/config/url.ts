@@ -14,8 +14,7 @@ import { BEZEL_SHAPES, BEZEL_FINISHES } from './bezel';
 import { LUG_JOINS } from './lugs';
 import { caseConstruction, casePreset, type CaseConstruction } from './case-construction';
 import { detailsSchema, cleanDetails } from './details';
-import { normalizeDialFinish } from './dial';
-import { DIAL_FINISH_IDS } from './dial-finishes';
+import { DIAL_TEXTURE_IDS } from './dial-finishes';
 import { V1_PREFIX, V2_PREFIX, decodeLinkPayload, encodeLinkPayload } from './link-codec';
 
 // Wire defaults and identifiers are immutable for v1; link format 2 reuses them as they are.
@@ -23,6 +22,10 @@ import { V1_PREFIX, V2_PREFIX, decodeLinkPayload, encodeLinkPayload } from './li
 // shared link.
 // Older v1 links predate dial.shape. Their implicit shape remains round; the frozen
 // JSON and all existing wire identifiers stay unchanged.
+// The retired single dial finish became material, texture and gloss (November 2026).
+const FROZEN_DIAL = Object.fromEntries(
+  Object.entries(frozenDefaults.dial).filter(([key]) => key !== 'finish'),
+) as Omit<typeof frozenDefaults.dial, 'finish'>;
 const V1_DEFAULTS = {
   ...frozenDefaults,
   case: {
@@ -40,7 +43,9 @@ const V1_DEFAULTS = {
     finish: 'case',
   },
   dial: {
-    ...frozenDefaults.dial,
+    ...FROZEN_DIAL,
+    texture: 'plain',
+    gloss: 'matte',
     shape: 'round',
     size: 'open',
     chapterRingColor: 'match',
@@ -184,16 +189,8 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     'ar-violet': 5,
   }),
   u: bit('crystal.cyclops'),
-  v: field('dial.material', id, {
-    metal: 1,
-    enamel: 2,
-    'mother-of-pearl': 3,
-    stone: 4,
-    meteorite: 5,
-    wood: 6,
-    straw: 7,
-  }),
-  w: field('dial.finish', id, DIAL_FINISH_IDS),
+  v: field('dial.material', id, { metal: 1, 'mother-of-pearl': 3, oil: 8 }),
+  w: field('dial.texture', id, DIAL_TEXTURE_IDS),
   x: field('dial.color', hex),
   y: field('dial.pattern', text.nullable()),
   z: field('dial.chapterRing', id, { none: 1, railroad: 2, dots: 3, ticks: 4, 'five-minute': 5 }),
@@ -343,6 +340,7 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
   bd: field('dial.indices.indexWidth', z.number().finite().min(0.5).max(2)),
   be: field('dial.chapterRingColor', z.union([hex, z.literal('match')])),
   bf: field('details', detailsSchema),
+  bk: field('dial.gloss', id, { matte: 1, satin: 2, gloss: 3 }),
   bg: field('strap.length', z.enum(['short', 'standard', 'long'])),
   bh: field('strap.taperMm', z.number().finite().min(0).max(6)),
   bi: field('strap.buckleFinish', z.enum(['case', 'steel', 'gold-yellow', 'gold-rose', 'black'])),
@@ -397,7 +395,7 @@ function orderedDetails(value: unknown): unknown {
 
 /** Small default-free payload; colors, Unicode text and unexposed options are retained. */
 export function encodeConfigHash(config: WatchConfig): string {
-  config = normalizeDialFinish(normalizeNumerals(normalizeLume(config)));
+  config = normalizeNumerals(normalizeLume(config));
   config = { ...config, details: cleanDetails(config.details) };
   const payload: Record<string, unknown> = {};
   for (const [key, descriptor] of Object.entries(FIELDS_V1)) {
@@ -511,7 +509,7 @@ export function decodeConfigHash(hash: string, catalog: Catalog): ConfigLink {
       (part) => Boolean(part.lume) && !lumePigment(part.lume),
     );
     return {
-      config: withoutSeconds(normalizeDialFinish(normalizeNumerals(normalizeLume(config)))),
+      config: withoutSeconds(normalizeNumerals(normalizeLume(config))),
       notice: adjusted ? ADJUSTED : '',
     };
   } catch {

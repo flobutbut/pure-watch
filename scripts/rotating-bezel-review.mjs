@@ -39,7 +39,7 @@ try {
           angleDeg: angle,
         };
         r.config.dial.shape = shape;
-        r.config.dial.finish = 'matte';
+        Object.assign(r.config.dial, { material: 'metal', texture: 'plain', gloss: 'matte' });
         r.config.dial.color = '#111317';
         r.config.dial.indices.style = 'baton-facet';
         r.config.dial.indices.numerals = 'none';

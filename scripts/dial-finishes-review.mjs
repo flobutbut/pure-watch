@@ -34,7 +34,26 @@ try {
   for (const [finish] of finishes) {
     await page.evaluate(async (finish) => {
       const review = window.__cushionReview;
-      review.config.dial.finish = finish;
+      // Retired single finish, translated (documentation/correspondance-finitions-cadran.md).
+      Object.assign(review.config.dial, {
+        material:
+          finish === 'iridescent-pearl'
+            ? 'mother-of-pearl'
+            : finish === 'iridescent-oil'
+              ? 'oil'
+              : 'metal',
+        texture: ['matte', 'lacquer', 'iridescent-pearl', 'iridescent-oil'].includes(finish)
+          ? 'plain'
+          : finish === 'fume'
+            ? 'sunburst'
+            : finish,
+        gloss:
+          finish === 'lacquer'
+            ? 'gloss'
+            : ['matte', 'linen', 'leather', 'topographic'].includes(finish)
+              ? 'matte'
+              : 'satin',
+      });
       review.config.dial.color = '#19476B';
       review.config.dial.indices.style = 'baton';
       review.config.dial.indices.numerals = 'cardinal';
@@ -58,7 +77,26 @@ try {
       async ({ finish, shape, color }) => {
         const review = window.__cushionReview;
         review.config.case.shape = review.config.dial.shape = shape;
-        review.config.dial.finish = finish;
+        // Retired single finish, translated (documentation/correspondance-finitions-cadran.md).
+        Object.assign(review.config.dial, {
+          material:
+            finish === 'iridescent-pearl'
+              ? 'mother-of-pearl'
+              : finish === 'iridescent-oil'
+                ? 'oil'
+                : 'metal',
+          texture: ['matte', 'lacquer', 'iridescent-pearl', 'iridescent-oil'].includes(finish)
+            ? 'plain'
+            : finish === 'fume'
+              ? 'sunburst'
+              : finish,
+          gloss:
+            finish === 'lacquer'
+              ? 'gloss'
+              : ['matte', 'linen', 'leather', 'topographic'].includes(finish)
+                ? 'matte'
+                : 'satin',
+        });
         review.config.dial.color = color;
         await review.setFinish('refined');
         review.setView('quarter');

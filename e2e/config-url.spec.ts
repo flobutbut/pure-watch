@@ -79,10 +79,10 @@ test('naviguer entre les lignes ne réécrit pas les valeurs personnalisées du 
   const original = page.url();
   await grid.focus();
   for (let i = 0; i < 12; i++) {
-    if ((await grid.getAttribute('aria-activedescendant'))?.startsWith('cell-dial-finish-')) break;
+    if ((await grid.getAttribute('aria-activedescendant'))?.startsWith('cell-dial-texture-')) break;
     await page.keyboard.press('ArrowUp');
   }
-  await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-dial-finish-matte');
+  await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-dial-texture-plain');
   await expect(
     page.getByRole('button', { name: 'Couleur du cadran', exact: true }),
   ).toHaveAttribute('data-color', '#123abc');
@@ -124,7 +124,12 @@ test('les options inconnues sont remplacées sans perdre les autres choix', asyn
   await expect(page.getByRole('status')).toHaveCount(0);
   const grid = page.getByRole('grid');
   await grid.focus();
-  for (let i = 0; i < 6; i++) await page.keyboard.press('PageUp');
+  // Climb to the top row (case size), whatever the number of rows above the hands.
+  for (let i = 0; i < 12; i++) {
+    if ((await grid.getAttribute('aria-activedescendant'))?.startsWith('cell-case-size-')) break;
+    await page.keyboard.press('PageUp');
+  }
+  await page.keyboard.press('ArrowDown');
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-case-shape-cushion');
 });
 

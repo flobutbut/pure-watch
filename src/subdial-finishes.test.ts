@@ -88,9 +88,9 @@ it('retains historical small-seconds, panda and reserve styles when the new choi
   const config = defaultConfig();
   config.complications = [{ type: 'chronograph', position: 'tricompax', counters: 'black' }];
   expect(subdialStyle(config)).toBe('flat');
-  expect(subdialAppearance(config).config.dial.finish).toBe('azure');
+  expect(subdialAppearance(config).config.dial.texture).toBe('azure');
   expect(subdialStyle(config, 'reserve')).toBe('flat');
-  config.details = { subdials: { finish: 'guilloche-chevron' } };
+  config.details = { subdials: { texture: 'guilloche-chevron' } };
   expect(subdialStyle(config)).toBe('flat');
   config.details.subdials!.subdialStyle = 'sunken';
   expect(subdialStyle(config)).toBe('sunken');
@@ -140,7 +140,7 @@ it('cuts real recesses and lowers every counter and reserve hand and print to th
   library.dispose();
 });
 
-it('treats azurage as a finish, with independent fumé on chronograph and reserve surfaces', () => {
+it('treats azurage as a texture, with independent fumé on chronograph and reserve surfaces', () => {
   const config = defaultConfig();
   config.complications = [
     { type: 'chronograph', position: 'vertical' },
@@ -148,7 +148,7 @@ it('treats azurage as a finish, with independent fumé on chronograph and reserv
   ];
   const settings = {
     subdialStyle: 'flat' as const,
-    finish: 'azure' as const,
+    texture: 'azure' as const,
     surface: { fume: 0.4 },
   };
   config.details = { subdials: settings, reserve: settings };
@@ -182,22 +182,7 @@ it('treats azurage as a finish, with independent fumé on chronograph and reserv
   library.dispose();
 });
 
-it('moves legacy azured construction into the finish while retaining an explicitly selected finish', () => {
-  const migrated = detailsSchema.parse({
-    subdials: { subdialStyle: 'azure', color: '#F2F0EA' },
-    reserve: { subdialStyle: 'azure', finish: 'guilloche-woven-3' },
-  });
-  expect(migrated.subdials).toEqual({ subdialStyle: 'flat', finish: 'azure', color: '#F2F0EA' });
-  expect(migrated.reserve).toEqual({ subdialStyle: 'flat', finish: 'guilloche-woven-3' });
-});
-
-it('reads the retired railway graphic as a flat mini-dial without losing other settings', () => {
-  const parsed = detailsSchema.parse({
-    subdials: { subdialStyle: 'rail', finish: 'guilloche-woven-3' },
-    reserve: { subdialStyle: 'rail', handColor: '#F0561D' },
-  });
-  expect(parsed.subdials).toEqual({ subdialStyle: 'flat', finish: 'guilloche-woven-3' });
-  expect(parsed.reserve).toEqual({ subdialStyle: 'flat', handColor: '#F0561D' });
+it('reads the retired railway small-seconds style as a flat mini-dial', () => {
   const config = defaultConfig();
   config.complications = [{ type: 'small-seconds', position: '6h', style: 'rail' }];
   expect(subdialStyle(config)).toBe('flat');
@@ -219,12 +204,12 @@ it('keeps reserve surface, scale and hand independent from the small-seconds set
     ),
     details: {
       subdials: {
-        finish: 'guilloche-chevron',
+        texture: 'guilloche-chevron',
         color: '#F2F0EA',
         hand: { style: 'triangle', color: '#2F6BD8' },
       },
       reserve: {
-        finish: 'guilloche-honeycomb',
+        texture: 'guilloche-honeycomb',
         surface: { fume: 0.3 },
         handStyle: 'diamond',
         handColor: '#F0561D',
@@ -232,11 +217,11 @@ it('keeps reserve surface, scale and hand independent from the small-seconds set
     },
   });
   expect(reserveAppearance(changed).config.dial).toMatchObject({
-    finish: 'guilloche-honeycomb',
+    texture: 'guilloche-honeycomb',
     color: '#173745',
   });
   expect(subdialAppearance(changed).config.dial).toMatchObject({
-    finish: 'guilloche-chevron',
+    texture: 'guilloche-chevron',
     color: '#F2F0EA',
   });
   expect(decodeConfigHash(encodeConfigHash(changed), catalog)).toEqual({
@@ -325,7 +310,7 @@ it('retains independent surfaces, colours and identity details in shared links',
   config.details = {
     dial: { fume: 0.8 },
     subdials: {
-      finish: 'guilloche-fans',
+      texture: 'guilloche-fans',
       color: '#F2F0EA',
       surface: { fume: 0.25, grainSize: 0.8 },
     },
@@ -333,12 +318,12 @@ it('retains independent surfaces, colours and identity details in shared links',
   expect(decodeConfigHash(encodeConfigHash(config), catalog)).toEqual({ config, notice: '' });
   const mini = subdialAppearance(config);
   expect(mini.config.dial).toMatchObject({
-    finish: 'guilloche-fans',
+    texture: 'guilloche-fans',
     color: '#F2F0EA',
     shape: 'round',
   });
   expect(mini.config.details?.dial).toEqual({ fume: 0.25, grainSize: 0.8 });
-  expect(config.dial.finish).toBe('matte');
+  expect(config.dial.texture).toBe('plain');
   const traits = identitySections(visibleRows(catalog.rows, config), config).flatMap(
     (s) => s.traits,
   );
@@ -347,7 +332,7 @@ it('retains independent surfaces, colours and identity details in shared links',
     value: 'Guilloché · éventails',
   });
   expect(traits).toContainEqual({ label: 'Intensité du fumé', value: '25 %' });
-  expect(detailsSchema.safeParse({ subdials: { finish: 'not-a-finish' } }).success).toBe(false);
+  expect(detailsSchema.safeParse({ subdials: { texture: 'not-a-finish' } }).success).toBe(false);
 });
 
 it('changes only the sub-dial colour and can restore its matching mode', () => {
@@ -401,7 +386,7 @@ it('restores the default low-reserve accent in automatic mode', () => {
 it('centres a radial pattern on a small-seconds disc with its own physical texture span', () => {
   const config = defaultConfig();
   config.complications = [{ type: 'small-seconds', position: '9h', style: 'flat' }];
-  config.details = { subdials: { finish: 'guilloche-spiral-diamonds', color: '#F2F0EA' } };
+  config.details = { subdials: { texture: 'guilloche-spiral-diamonds', color: '#F2F0EA' } };
   const d = watchDimensions(config),
     circle = subdialCircle(config, d.dialSafeRadius)!;
   const library = new MaterialLibrary();
@@ -423,7 +408,7 @@ it('centres a radial pattern on a small-seconds disc with its own physical textu
 it('keeps a sunken bowl and centres its new finish at the bottom of the recess', () => {
   const config = defaultConfig();
   config.complications = [{ type: 'small-seconds', position: '6h', style: 'sunken' }];
-  config.details = { subdials: { finish: 'guilloche-chevron' } };
+  config.details = { subdials: { texture: 'guilloche-chevron' } };
   const library = new MaterialLibrary();
   const parts = buildSubdial(config, watchDimensions(config), library, {
     print: false,
@@ -443,7 +428,7 @@ it('keeps a sunken bowl and centres its new finish at the bottom of the recess',
 it('applies the chosen finish to all chronograph counters and keeps panda colours and legible ink', async () => {
   const config = defaultConfig();
   config.complications = [{ type: 'chronograph', position: 'tricompax', counters: 'black' }];
-  config.details = { subdials: { finish: 'guilloche-honeycomb' } };
+  config.details = { subdials: { texture: 'guilloche-honeycomb' } };
   const library = new MaterialLibrary();
   const parts = buildCounters(config, watchDimensions(config), library, {
     print: true,

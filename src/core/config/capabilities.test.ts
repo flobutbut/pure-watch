@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CAPABLE_PARTS,
+  SECTION_ORDER,
+  isCapablePart,
+  partCapabilities,
+  setChoice,
+  setPlacement,
+  setRange,
+  setTint,
+  type TintSetting,
+} from './capabilities';
+import { defaultConfig } from './defaults';
+import { chapterRingColor } from './dial';
+
+describe('capacités des pièces', () => {
+  it('reconnaît les pièces décrites et elles seules', () => {
+    for (const part of CAPABLE_PARTS) expect(isCapablePart(part)).toBe(true);
+    expect(isCapablePart('hands')).toBe(false);
+  });
+
+  it('range toujours les zones dans l’ordre canonique des sections', () => {
+    for (const part of CAPABLE_PARTS) {
+      const ranks = partCapabilities(part, defaultConfig()).settings.map((setting) =>
+        SECTION_ORDER.indexOf(setting.section),
+      );
+      expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    }
+  });
+});
+
+describe('piste des minutes', () => {
+  it('suit par défaut l’encre du cadran, sans accent', () => {
+    const config = defaultConfig();
+    const [ink, accent] = partCapabilities('chapterRing', config).settings as TintSetting[];
+    expect(ink).toMatchObject({ id: 'ink', value: 'dialInk', sources: ['dialInk'] });
+    expect(ink!.resolved).toBe(chapterRingColor(config.dial));
+    expect(accent).toMatchObject({
+      id: 'accent',
+      value: 'ink',
+      resolved: ink!.resolved,
+      placement: { value: 'none' },
+    });
+  });
+
+  it('passe l’encre en teinte libre puis la refait suivre le cadran', () => {
+    const custom = setTint('chapterRing', defaultConfig(), 'ink', '#c92750');
+    expect(custom.dial.chapterRingColor).toBe('#C92750');
+    expect(partCapabilities('chapterRing', custom).settings[0]!.value).toBe('#C92750');
+    const back = setTint('chapterRing', custom, 'ink', 'dialInk');
+    expect(back.dial.chapterRingColor).toBe('match');
+  });
+
+  it('l’accent suit l’encre tant qu’il n’a pas de teinte, et ne laisse rien dans le lien', () => {
+    let config = setTint('chapterRing', defaultConfig(), 'ink', '#112233');
+    config = setPlacement('chapterRing', config, 'accent', 'quarters');
+    expect(partCapabilities('chapterRing', config).settings[1]).toMatchObject({
+      value: 'ink',
+      resolved: '#112233',
+      placement: { value: 'quarters' },
+    });
+    config = setTint('chapterRing', config, 'accent', '#ff0000');
+    expect(config.details?.chapterRing).toEqual({ accentAt: 'quarters', accent: '#FF0000' });
+    config = setTint('chapterRing', config, 'accent', 'ink');
+    expect(config.details?.chapterRing).toEqual({ accentAt: 'quarters' });
+  });
+
+  it('ne touche ni au reste de la piste ni à l’original', () => {
+    const config = defaultConfig();
+    config.details = { chapterRing: { position: 0.4, minor: { span: 0.2 } } };
+    const next = setPlacement('chapterRing', config, 'accent', 'zero');
+    expect(next.details?.chapterRing).toEqual({
+      position: 0.4,
+      minor: { span: 0.2 },
+      accentAt: 'zero',
+    });
+    expect(config.details.chapterRing).toEqual({ position: 0.4, minor: { span: 0.2 } });
+  });
+});
+
+const ids = (part: Parameters<typeof partCapabilities>[0], config = defaultConfig()) =>
+  partCapabilities(part, config).settings.map((setting) => setting.id);
+
+describe('cadran', () => {
+  it('propose matière, teinte, fumé, texture et brillance, dans cet ordre', () => {
+    expect(ids('dial')).toEqual(['material', 'color', 'fume', 'texture', 'gloss']);
+  });
+
+  it('change de texture en gardant la teinte et la brillance', () => {
+    let config = setChoice('dial', defaultConfig(), 'gloss', 'satin');
+    config = setChoice('dial', config, 'texture', 'guilloche');
+    expect(config.dial).toMatchObject({ texture: 'guilloche', gloss: 'satin', color: '#111317' });
+    const texture = partCapabilities('dial', config).settings.find((s) => s.kind === 'texture');
+    expect(texture?.kind === 'texture' && texture.ranges.map((range) => range.id)).toEqual([
+      'size',
+      'depth',
+    ]);
+  });
+
+  it('une matière à teinte propre ne propose que la matière, et garde la couleur saisie', () => {
+    const config = setChoice(
+      'dial',
+      setTint('dial', defaultConfig(), 'color', '#19476b'),
+      'material',
+      'oil',
+    );
+    expect(ids('dial', config)).toEqual(['material', 'color']);
+    expect(partCapabilities('dial', config).settings[1]).toMatchObject({ fixed: true });
+    expect(setChoice('dial', config, 'material', 'metal').dial.color).toBe('#19476B');
+  });
+
+  it('le fumé fait apparaître le bord, automatique puis choisi', () => {
+    let config = setRange('dial', defaultConfig(), 'fume', 0.6);
+    expect(ids('dial', config)).toEqual(['material', 'color', 'fume', 'edge', 'texture', 'gloss']);
+    config = setTint('dial', config, 'edge', '#330000');
+    expect(config.details?.dial).toEqual({ fume: 0.6, edgeColor: '#330000' });
+  });
+});
+
+describe('zones du cadran', () => {
+  it('les sous-cadrans suivent le cadran jusqu’à ce qu’on les personnalise', () => {
+    const config = defaultConfig();
+    expect(ids('subdials', config)).toEqual(['link', 'color', 'fume']);
+    const custom = setChoice('subdials', config, 'link', 'custom');
+    expect(custom.details?.subdials).toEqual({
+      material: 'metal',
+      texture: 'plain',
+      gloss: 'matte',
+    });
+    expect(ids('subdials', custom)).toEqual([
+      'link',
+      'material',
+      'color',
+      'fume',
+      'texture',
+      'gloss',
+    ]);
+    const azure = setChoice('subdials', custom, 'texture', 'azure');
+    expect(azure.details?.subdials?.texture).toBe('azure');
+    expect(setChoice('subdials', azure, 'link', 'original').details?.subdials).toEqual({});
+  });
+
+  it('l’anneau est ton sur ton tant qu’il n’a pas de teinte', () => {
+    const color = partCapabilities('ring', defaultConfig()).settings.find((s) => s.id === 'color');
+    expect(color).toMatchObject({ value: 'toneOnTone', sources: ['toneOnTone'] });
+    const tinted = setTint('ring', defaultConfig(), 'color', '#abcdef');
+    expect(tinted.details?.ring).toMatchObject({ color: '#ABCDEF' });
+  });
+});

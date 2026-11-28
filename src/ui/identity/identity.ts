@@ -29,6 +29,7 @@ import {
   hasIntrinsicColor,
   numeralColor,
 } from '../../core/config/dial';
+import { dialFinish } from '../../core/config/dial-finishes';
 import { getAtPath, matchesValue } from '../../core/config/path';
 import {
   effectiveRehautProfile,
@@ -106,9 +107,9 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
   const share = (value: number, of: 'size' | 'length' | 'width' | 'distance') =>
     Math.abs(value - 1) < 0.005 ? m.standard : m.share(Math.round(value * 100), of);
 
-  if (row.id === 'dial-finish' && !hasIntrinsicColor(config.dial.finish)) {
+  if (row.id === 'dial-texture' && !hasIntrinsicColor(config.dial)) {
     const color = effectiveDialColor(config.dial);
-    if (PAINTED_DIALS.has(config.dial.finish)) return [painted(m.dialColor, color)];
+    if (PAINTED_DIALS.has(dialFinish(config.dial))) return [painted(m.dialColor, color)];
     // Sunburst, guilloché, fumé… : the tone comes from a galvanic or PVD process, not a paint.
     return [{ label: m.dialColor, value: tintName(color), swatch: color, reference: m.sample }];
   }
@@ -202,19 +203,19 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
   if (ring) {
     const c = all.colors;
     const appearance = ringAppearance(config);
-    const finish = config.details?.ring?.finish;
+    const texture = config.details?.ring?.texture;
     const finishName =
-      finish === 'azure'
+      texture === 'azure'
         ? c.azureFinish
-        : finish && finish !== 'original'
-          ? (DIAL_FINISH_NAMES[locale](finish) ?? finish)
+        : texture
+          ? (DIAL_TEXTURE_NAMES[locale](texture) ?? texture)
           : null;
     return [
       { label: c.ringRelief, value: ring.relief === 'raised' ? c.ringRaised : c.ringFlat },
       { label: c.ringInner, value: c.ringOfRadius(Math.round(ring.inner * 100)) },
       { label: c.ringOuter, value: c.ringOfRadius(Math.round(ring.outer * 100)) },
       ...(finishName ? [{ label: c.ringFinish, value: finishName }] : []),
-      ...(hasIntrinsicColor(appearance.config.dial.finish)
+      ...(hasIntrinsicColor(appearance.config.dial)
         ? []
         : [painted(c.ringColor, appearance.color)]),
     ];
@@ -222,16 +223,16 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
   return [];
 }
 
-/** Nom d'une finition de cadran, dans la langue de la fiche. */
-const DIAL_FINISH_NAMES: Record<Locale, (finish: string) => string | undefined> = {
-  fr: (finish) =>
-    rawCatalog.rows.find((r) => r.id === 'dial-finish')?.variants.find((v) => v.value === finish)
+/** Nom d'une texture de cadran, dans la langue de la fiche. */
+const DIAL_TEXTURE_NAMES: Record<Locale, (texture: string) => string | undefined> = {
+  fr: (texture) =>
+    rawCatalog.rows.find((r) => r.id === 'dial-texture')?.variants.find((v) => v.value === texture)
       ?.i18n.name,
-  en: (finish) => {
+  en: (texture) => {
     const variant = rawCatalog.rows
-      .find((r) => r.id === 'dial-finish')
-      ?.variants.find((v) => v.value === finish);
-    return variant ? CATALOG_EN['dial-finish']?.variants?.[variant.id] : undefined;
+      .find((r) => r.id === 'dial-texture')
+      ?.variants.find((v) => v.value === texture);
+    return variant ? CATALOG_EN['dial-texture']?.variants?.[variant.id] : undefined;
   },
 };
 
@@ -374,14 +375,14 @@ export function identitySections(
     }
     const mini = row.id === 'power-reserve' ? reserveAppearance(config) : subdialAppearance(config);
     if (styleId && mini.customFinish) {
-      const finish = mini.config.dial.finish;
+      const texture = mini.config.dial.texture;
       section.traits.push({
         label: row.id === 'power-reserve' ? m.colors.reserveFinish : m.colors.subdialFinish,
         value:
-          finish === 'azure'
+          texture === 'azure'
             ? m.colors.azureFinish
-            : (rows.find((r) => r.id === 'dial-finish')?.variants.find((v) => v.value === finish)
-                ?.i18n.name ?? finish),
+            : (rows.find((r) => r.id === 'dial-texture')?.variants.find((v) => v.value === texture)
+                ?.i18n.name ?? texture),
       });
     }
     if (row.id === 'strap') {

@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test';
 import { linkPayload } from './link';
 
 test.setTimeout(60_000);
-for (const [finish, id] of [
-  ['leather', 15],
-  ['circular-brushed', 16],
-  ['tapisserie', 17],
-  ['waves', 18],
-  ['scales', 19],
+// Each texture at its reference gloss (`bk`: 1 matte, 2 satin), the look the study recorded.
+for (const [finish, id, gloss] of [
+  ['leather', 15, 1],
+  ['circular-brushed', 16, 2],
+  ['tapisserie', 17, 2],
+  ['waves', 18, 2],
+  ['scales', 19, 2],
 ] as const) {
   test(`${finish} se rend en clair et en sombre`, async ({ page }, info) => {
     const errors: string[] = [];
@@ -16,7 +17,9 @@ for (const [finish, id] of [
       ['dark', '#1F4D3A'],
       ['light', '#EAE6DC'],
     ] as const) {
-      const hash = Buffer.from(JSON.stringify({ w: id, x: color, L: 11 })).toString('base64url');
+      const hash = Buffer.from(JSON.stringify({ w: id, bk: gloss, x: color, L: 11 })).toString(
+        'base64url',
+      );
       await page.goto('/#v1.' + hash);
       await expect(page.locator('#boot')).toBeHidden({ timeout: 20_000 });
       const grid = page.getByRole('grid');

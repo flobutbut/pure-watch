@@ -16,21 +16,10 @@
     type ColorChoice,
     type ColorTarget,
   } from '../../core/config/colors';
-  import { effectiveDialColor, printInk, hasIntrinsicColor } from '../../core/config/dial';
-  import {
-    subdialAppearance,
-    subdialBaseColor,
-    reserveAppearance,
-    ringAppearance,
-  } from '../../core/config/subdials';
-  import { ringToneColor } from '../../core/config/dial-ring';
-  import type { DialSurface, RingSettings } from '../../core/config/details';
+  import { effectiveDialColor, printInk } from '../../core/config/dial';
+  import type { RingSettings } from '../../core/config/details';
   import RingSettingsPanel from './RingSettings.svelte';
   import type { WatchDetails } from '../../core/config/details';
-  import type { DialFinish } from '../../core/config/dial-finishes';
-  import ChoiceCarousel from '../kit/ChoiceCarousel.svelte';
-  import FinishPreview from './FinishPreview.svelte';
-  import { PART_SETTINGS } from './part-settings';
   import type { NumeralSystem } from '../../core/config/numerals';
   import { REHAUT_FINISHES } from '../../core/config/rehaut';
   import type { WatchConfig } from '../../core/config/types';
@@ -55,6 +44,8 @@
   import { hasBezelInsert } from '../../core/config/bezel';
   import ColorField, { CUSTOM } from './ColorField.svelte';
   import MaterialField from './MaterialField.svelte';
+  import PartSettings from './PartSettings.svelte';
+  import ChapterMarks from './ChapterMarks.svelte';
   import { numeralMaterial } from '../../core/config/material';
   import { i18n, t } from '../i18n.svelte';
 
@@ -62,7 +53,6 @@
     target: ColorTarget;
     config: WatchConfig;
     presets: { name: string; color: string }[];
-    finishes: { value: string; label: string }[];
     settingsRows: RowDef[];
     onpreview: (choice: ColorChoice) => void;
     /** Every way out keeps the colour shown on the watch: there is no separate save step. */
@@ -76,7 +66,6 @@
     target,
     config,
     presets,
-    finishes,
     settingsRows,
     onpreview,
     onclose,
@@ -111,44 +100,29 @@
   const initialComplications = untrack(() => config.complications);
   let complications = $state(initialComplications);
   let cyclops = $state(initial.cyclops);
+  let dialSurface = $state(initial.dialSurface);
   /** Sous-cadrans et fond de réserve : des complications, avec leur impression et aiguille. */
   const miniTarget = $derived(target === 'subdials' || target === 'powerReserve');
-  /** Surfaces à part du fond : finition, couleur et effets propres (l'anneau en est une). */
+  /** Surfaces à part du fond : matière, texture, couleur et effets propres (l'anneau en est une). */
   const surfaceTarget = $derived(miniTarget || target === 'ring');
   /** Panneaux qui règlent aussi une complication (sa sous-ligne de catalogue). */
   const complicationTarget = $derived(miniTarget || target === 'date');
   const surfaceSection = $derived(
     target === 'powerReserve' ? 'reserve' : target === 'ring' ? 'ring' : 'subdials',
   );
-  const surfaceSettings = $derived(details[surfaceSection] ?? undefined);
-  function patchSurface(
-    patch: {
-      finish?: 'original' | DialFinish;
-      surface?: Omit<DialSurface, 'legacyFume'>;
-    } & Partial<Omit<RingSettings, 'finish' | 'surface'>>,
-  ) {
+  /** Dimensions de l'anneau, réglées en tête de son panneau. */
+  function patchSurface(patch: Partial<RingSettings>) {
     details = {
       ...details,
       [surfaceSection]: { ...details[surfaceSection], ...patch },
     } as WatchDetails;
   }
-  const surfaceFinishLabel = $derived(
-    target === 'powerReserve'
-      ? t().colors.reserveFinish
-      : target === 'ring'
-        ? t().colors.ringFinish
-        : t().colors.subdialFinish,
-  );
-  const appearanceOf = (watch: WatchConfig) =>
-    target === 'powerReserve'
-      ? reserveAppearance(watch)
-      : target === 'ring'
-        ? ringAppearance(watch)
-        : subdialAppearance(watch);
   const title = $derived(
     target === 'subdials' && config.complications.some((c) => c.type === 'chronograph')
       ? t().colors.chronograph
-      : t().colors[target],
+      : target === 'dial'
+        ? t().colors.dialPanel
+        : t().colors[target],
   );
   const ranges = $derived(
     target === 'indices'
@@ -156,19 +130,24 @@
       : { size: NUMERAL_SIZE_RANGE, width: null, radius: NUMERAL_RADIUS_RANGE },
   );
   const free = $derived(
-    target === 'rehautScale' || target === 'markers' || target === 'strap' || target === 'date'
+    target === 'rehautScale' ||
+      target === 'markers' ||
+      target === 'strap' ||
+      target === 'date' ||
+      // Décrites par leurs capacités : leurs teintes sont des lignes de PartSettings.
+      target === 'chapterRing' ||
+      target === 'dial' ||
+      surfaceTarget
       ? false
-      : surfaceTarget
-        ? !hasIntrinsicColor(appearanceOf({ ...config, details }).config.dial.finish)
-        : target === 'lugs'
-          ? false
-          : target === 'bezel'
-            ? hasBezelInsert(config)
-            : target === 'indices'
-              ? (finish === 'printed' && !lume?.kind) || finish === 'applied-lacquer'
-              : target === 'rehaut'
-                ? finish === 'custom'
-                : target !== 'hands' || finish === 'lacquer',
+      : target === 'lugs'
+        ? false
+        : target === 'bezel'
+          ? hasBezelInsert(config)
+          : target === 'indices'
+            ? (finish === 'printed' && !lume?.kind) || finish === 'applied-lacquer'
+            : target === 'rehaut'
+              ? finish === 'custom'
+              : target !== 'hands' || finish === 'lacquer',
   );
   const choice = $derived<ColorChoice>({
     details,
@@ -178,6 +157,7 @@
     ...(strap ? { strap } : {}),
     ...(complicationTarget ? { complications } : {}),
     ...(cyclops !== undefined ? { cyclops } : {}),
+    ...(dialSurface ? { dialSurface } : {}),
     color: matched ? 'match' : color,
     finish,
     ...(initial.layout
@@ -189,20 +169,6 @@
     ...(bezelLayout ? { bezelLayout } : {}),
     ...(lugJoin ? { lugJoin } : {}),
   });
-  const mini = $derived(
-    surfaceTarget ? appearanceOf(withColorChoice(config, target, choice)) : null,
-  );
-  const miniSurface = $derived(
-    surfaceSettings?.surface ??
-      Object.fromEntries(
-        Object.entries(mini?.config.details?.dial ?? {}).filter(([key]) => key !== 'legacyFume'),
-      ),
-  );
-  const finishOptions = $derived([
-    { value: 'original', label: t().colors.originalFinish },
-    { value: 'azure', label: t().colors.azureFinish },
-    ...finishes,
-  ]);
   const sameLayout = (a: ColorChoice['layout'], b: ColorChoice['layout']) =>
     Math.abs((a?.size ?? 1) - (b?.size ?? 1)) < 0.005 &&
     Math.abs((a?.width ?? 1) - (b?.width ?? 1)) < 0.005 &&
@@ -219,6 +185,7 @@
   const changed = $derived(
     JSON.stringify(complications) !== JSON.stringify(initialComplications) ||
       choice.cyclops !== initial.cyclops ||
+      JSON.stringify(choice.dialSurface) !== JSON.stringify(initial.dialSurface) ||
       choice.graduationStyle !== initial.graduationStyle ||
       choice.rehautProfile !== initial.rehautProfile ||
       JSON.stringify(choice.markers) !== JSON.stringify(initial.markers) ||
@@ -278,15 +245,14 @@
     rehautProfile = initial.rehautProfile;
     complications = initialComplications;
     cyclops = initial.cyclops;
+    dialSurface = initial.dialSurface;
   }
   /**
    * Couleur de l'élément, selon le pattern `ColorField` : les modes « suivre une autre couleur »
    * puis « Couleur libre ». Les éléments sans mode n'ont que le sélecteur, quand leur finition
    * laisse la couleur libre.
    */
-  const linkable = $derived(
-    target === 'seconds' || target === 'numerals' || target === 'chapterRing' || surfaceTarget,
-  );
+  const linkable = $derived(target === 'seconds' || target === 'numerals');
   const colorModes = $derived(
     target === 'rehaut'
       ? REHAUT_FINISHES.map((item) => ({ value: item.id, label: t().rehautFinish[item.id]! }))
@@ -294,14 +260,7 @@
         ? [
             {
               value: 'match',
-              label:
-                target === 'ring'
-                  ? t().colors.toneOnTone
-                  : surfaceTarget
-                    ? t().colors.originalColor
-                    : target === 'seconds'
-                      ? t().colors.matchHands
-                      : t().colors.dialInk,
+              label: target === 'seconds' ? t().colors.matchHands : t().colors.dialInk,
             },
             { value: CUSTOM, label: t().colors.custom },
           ]
@@ -324,17 +283,21 @@
     if (target === 'rehaut') finish = mode as typeof finish;
     else if (mode === CUSTOM) matched = false;
     else {
-      if (surfaceTarget)
-        selectHex(
-          target === 'powerReserve'
-            ? effectiveDialColor(config.dial)
-            : target === 'ring'
-              ? ringToneColor(config)
-              : subdialBaseColor(config),
-        );
-      else if (target !== 'seconds') selectHex(printInk(effectiveDialColor(config.dial)));
+      if (target !== 'seconds') selectHex(printInk(effectiveDialColor(config.dial)));
       matched = true;
     }
+  }
+  /**
+   * Panneau générique (PartSettings) : il rend une configuration entière, que l'on ramène
+   * aux réglages du panneau ; restauration, aperçu et fermeture restent ceux d'ici.
+   */
+  function adopt(next: WatchConfig) {
+    const adopted = colorChoice(next, target);
+    matched = adopted.color === 'match';
+    if (adopted.color !== 'match') color = normalizeHex(adopted.color)!;
+    graduationStyle = adopted.graduationStyle;
+    details = adopted.details ?? {};
+    dialSurface = adopted.dialSurface;
   }
   // An unfinished HEX entry is ignored: the last valid colour, still shown on the watch, is kept.
   /** Saves and closes, as a click beside the sheet does (also used by the arrow keys). */
@@ -347,15 +310,7 @@
 
 {#snippet elementColor()}
   <ColorField
-    label={surfaceTarget
-      ? target === 'powerReserve'
-        ? t().colors.reserveColor
-        : target === 'ring'
-          ? t().colors.ringColor
-          : t().colors.subdialColor
-      : target === 'rehaut'
-        ? t().colors.rehautFinish
-        : colorModes && t().colors.color}
+    label={target === 'rehaut' ? t().colors.rehautFinish : colorModes && t().colors.color}
     value={color}
     {presets}
     modes={colorModes}
@@ -414,66 +369,63 @@
       ondetails={(value) => (details = value)}
     />
   {/if}
-  {#if target === 'ring'}
-    <RingSettingsPanel config={{ ...config, details }} onchange={(patch) => patchSurface(patch)} />
-  {/if}
-  {#if surfaceTarget}
-    {#if miniTarget}
-      <ComplicationSettings
-        {settingsRows}
-        target={target === 'powerReserve' ? 'reserve' : 'subdials'}
-        config={{ ...config, complications, details }}
-        onchange={(value) => (complications = value.complications)}
-        ondetails={(value) => (details = value)}
-      />
-    {/if}
-    <ChoiceCarousel
-      label={surfaceFinishLabel}
-      heading={surfaceFinishLabel}
-      previous={PART_SETTINGS[i18n.locale].previous}
-      next={PART_SETTINGS[i18n.locale].next}
-      value={surfaceSettings?.finish ??
-        (mini?.config.dial.finish === 'azure' ? 'azure' : 'original')}
-      options={finishOptions}
-      onchange={(finish) => patchSurface({ finish: finish as 'original' | DialFinish })}
+  {#if target === 'dial' || surfaceTarget}
+    {@const watch = withColorChoice(config, target, choice)}
+    <PartSettings
+      part={target as 'dial' | 'ring' | 'subdials' | 'powerReserve'}
+      config={watch}
+      {presets}
+      oncommit={close}
+      onchange={adopt}
     >
-      {#snippet preview(finish: string)}
-        <FinishPreview
-          finish={finish === 'original' ? config.dial.finish : finish}
-          color={mini?.color ?? config.dial.color}
-        />
+      {#snippet lead()}
+        {#if target === 'ring'}
+          <RingSettingsPanel
+            config={{ ...config, details }}
+            onchange={(patch) => patchSurface(patch)}
+          />
+        {/if}
+        {#if miniTarget}
+          <ComplicationSettings
+            {settingsRows}
+            target={target === 'powerReserve' ? 'reserve' : 'subdials'}
+            config={{ ...config, complications, details }}
+            onchange={(value) => (complications = value.complications)}
+            ondetails={(value) => (details = value)}
+          />
+        {/if}
       {/snippet}
-    </ChoiceCarousel>
-    <div class="surface-color">
-      {#if free}{@render elementColor()}{:else}<p class="section-label">
-          {t().grid.naturalTitle}
-        </p>{/if}
-    </div>
-  {/if}
-  {#if surfaceTarget && mini && !hasIntrinsicColor(mini.config.dial.finish)}
-    <DetailSettings
-      target="dial"
-      effectsLabel={target === 'powerReserve'
-        ? t().colors.reserveEffects
-        : target === 'ring'
-          ? t().colors.ringEffects
-          : t().colors.subdialEffects}
-      config={mini.config}
-      {presets}
-      oncommit={close}
-      value={{ ...details, dial: miniSurface }}
-      onchange={(value) => patchSurface({ surface: value.dial })}
-    />
-  {/if}
-  {#if target === 'dial'}
-    <DetailSettings
-      {target}
-      {config}
-      {presets}
-      oncommit={close}
-      value={details}
-      onchange={(value) => (details = value)}
-    />
+      {#snippet design()}
+        {#if miniTarget}
+          <SubdialPrintSettings
+            reserve={target === 'powerReserve'}
+            config={watch}
+            {presets}
+            value={details}
+            onchange={(value) => (details = value)}
+            oncommit={close}
+          />
+          <SubdialHandSettings
+            reserve={target === 'powerReserve'}
+            {config}
+            {presets}
+            value={details}
+            onchange={(value) => (details = value)}
+            oncommit={close}
+          />
+          {#if target === 'powerReserve'}
+            <DetailSettings
+              {target}
+              config={watch}
+              {presets}
+              oncommit={close}
+              value={details}
+              onchange={(value) => (details = value)}
+            />
+          {/if}
+        {/if}
+      {/snippet}
+    </PartSettings>
   {/if}
   {#if handLayout}
     <HandSettings
@@ -500,7 +452,28 @@
       }}
     />
   {/if}
-  {#if target === 'chapterRing' || target === 'rehautScale'}
+  {#if target === 'chapterRing'}
+    {@const watch = withColorChoice(config, target, choice)}
+    <PartSettings part="chapterRing" config={watch} {presets} oncommit={close} onchange={adopt}>
+      {#snippet lead()}
+        <ScaleSettings
+          {target}
+          config={watch}
+          {settingsRows}
+          {presets}
+          oncommit={close}
+          onchange={(style, value) => {
+            graduationStyle = style;
+            details = value;
+          }}
+        />
+      {/snippet}
+      {#snippet design()}
+        <ChapterMarks config={watch} onchange={(value) => (details = value)} />
+      {/snippet}
+    </PartSettings>
+  {/if}
+  {#if target === 'rehautScale'}
     <ScaleSettings
       {target}
       config={withColorChoice(config, target, choice)}
@@ -610,50 +583,17 @@
       </label>
     </div>
   {/if}
-  {#if target === 'numerals' || target === 'chapterRing'}
-    {#if target === 'numerals'}
-      <MaterialField
-        label={t().material.numerals}
-        value={details.numerals ?? {}}
-        resolved={numeralMaterial(withColorChoice(config, target, choice))}
-        follow={t().material.followIndices}
-        ink={elementColor}
-        {night}
-        {onnight}
-        onchange={(numerals) => (details = { ...details, numerals })}
-      />
-    {:else}
-      <div class="element-color">{@render elementColor()}</div>
-    {/if}
-  {/if}
-
-  {#if miniTarget}
-    <SubdialPrintSettings
-      reserve={target === 'powerReserve'}
-      config={withColorChoice(config, target, choice)}
-      {presets}
-      value={details}
-      onchange={(value) => (details = value)}
-      oncommit={close}
+  {#if target === 'numerals'}
+    <MaterialField
+      label={t().material.numerals}
+      value={details.numerals ?? {}}
+      resolved={numeralMaterial(withColorChoice(config, target, choice))}
+      follow={t().material.followIndices}
+      ink={elementColor}
+      {night}
+      {onnight}
+      onchange={(numerals) => (details = { ...details, numerals })}
     />
-    <SubdialHandSettings
-      reserve={target === 'powerReserve'}
-      {config}
-      {presets}
-      value={details}
-      onchange={(value) => (details = value)}
-      oncommit={close}
-    />
-    {#if target === 'powerReserve'}
-      <DetailSettings
-        {target}
-        config={withColorChoice(config, target, choice)}
-        {presets}
-        oncommit={close}
-        value={details}
-        onchange={(value) => (details = value)}
-      />
-    {/if}
   {/if}
 
   {#if lume}
@@ -715,9 +655,6 @@
   .element-color,
   .script {
     margin: 0 0 22px;
-  }
-  .surface-color {
-    margin-top: 20px;
   }
   .element-color:last-child {
     margin-bottom: 0;

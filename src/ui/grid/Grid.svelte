@@ -620,7 +620,7 @@
           </button>
         {/if}
         {#if target}
-          {#if target === 'dial' && hasIntrinsicColor(config.dial.finish)}
+          {#if target === 'dial' && hasIntrinsicColor(config.dial)}
             <span class="natural" title={t().grid.naturalTitle}>
               {t().grid.natural}
             </span>

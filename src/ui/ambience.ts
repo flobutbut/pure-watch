@@ -1,4 +1,5 @@
 import { effectiveDialColor } from '../core/config/dial';
+import { dialFinish, type DialSurfaceChoice } from '../core/config/dial-finishes';
 
 /**
  * Ambiance de l'interface déduite du cadran choisi : couleur dominante et effet de matière
@@ -106,9 +107,24 @@ const rgba = (hex: string, alpha: number) => {
 const glow = (x: number, y: number, w: number, h: number, color: string, alpha: number) =>
   `radial-gradient(${w}% ${h}% at ${x}% ${y}%, ${rgba(color, alpha)}, transparent 72%)`;
 
+/** Ambiance d'un cadran décrit par sa matière, sa texture et sa brillance. */
+export function dialAmbience(dial: DialSurfaceChoice & { color: string }): Ambience {
+  return ambienceFor({ finish: dialFinish(dial), color: dial.color });
+}
+
+/** `finish` est l'identifiant de rendu (`dialFinish`) : il donne le motif de l'arrière-plan. */
 export function ambienceFor(dialConfig: { finish: string; color: string }): Ambience {
   // Nacre et huile ont leur propre teinte : la couleur choisie ne s'y applique pas.
-  const dial = { finish: dialConfig.finish, color: effectiveDialColor(dialConfig) };
+  const material =
+    dialConfig.finish === 'iridescent-pearl'
+      ? 'mother-of-pearl'
+      : dialConfig.finish === 'iridescent-oil'
+        ? 'oil'
+        : 'metal';
+  const dial = {
+    finish: dialConfig.finish,
+    color: effectiveDialColor({ material, color: dialConfig.color }),
+  };
   // Le fond reprend la couleur du cadran, adoucie : un peu éclaircie s'il est sombre,
   // un peu rapprochée du gris chaud de la maquette s'il est clair.
   const bases: Record<Tone, string> = {

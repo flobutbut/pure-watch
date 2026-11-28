@@ -40,7 +40,7 @@ Les tailles de glyphes (×, ↺, chiffres d'aide) et les cercles (`50%`) restent
 `app.css` déclare `@layer base, kit;` :
 
 - `base` : le vocabulaire commun des panneaux (police et couleur héritées, anneau de focus) ;
-- `kit` : les composants du design system (`Button`) ;
+- `kit` : les composants du design system (`Button`, `SettingRow`, `SettingGroup`…) ;
 - hors couche : les règles propres à chaque composant, qui l'emportent toujours. Un parent
   ajuste la mise en page d'un bouton avec `:global(.button)` (largeur, colonne, alignement)
   sans jamais en redéfinir l'apparence.
@@ -111,6 +111,40 @@ Anneau de focus à l'encre, désactivée à 0,45 comme `Button`.
 Deux à quatre modes exclusifs restent une `SegmentedControl`, et un choix parmi plusieurs
 options, un `ChoiceGroup`.
 
+### `SettingRow` et `SettingGroup`
+
+La **ligne de réglage** : la forme de tout réglage d'une pièce dans un panneau.
+
+- **Au repos**, une ligne : libellé à gauche, puis pastille facultative (`swatch`, `metal`),
+  valeur active et chevron à droite. La valeur se lit telle quelle : « Encre du cadran »,
+  « Les quatre quarts · Rouge », « Satiné ».
+- **Ouverte**, l'éditeur du réglage s'affiche juste en dessous (`children`), groupé et nommé
+  par le libellé. Le bouton porte `aria-expanded` et `aria-controls`.
+- **Sans éditeur**, la ligne est fixe : elle montre une valeur imposée (teinte d'une matière,
+  texture unique) sans rien proposer.
+- Dans un `SettingGroup`, **une seule ligne est ouverte à la fois** : ouvrir une ligne referme
+  la précédente, pour qu'un éditeur ne repousse pas les autres réglages loin sous la montre.
+
+```svelte
+<SettingGroup>
+  <SettingRow label="Brillance" value="Satiné">
+    <SegmentedControl label="Brillance" value={gloss} options={glossOptions} onchange={setGloss} />
+  </SettingRow>
+  <SettingRow label="Texture" value="Uni" />
+</SettingGroup>
+```
+
+### `ChoiceRow` et `RangeRow`
+
+Deux `SettingRow` toutes faites, pour les réglages qui ne sont pas des teintes :
+
+- **`ChoiceRow`** : la valeur choisie au repos ; ouverte, une `SegmentedControl` jusqu'à
+  quatre options, un `ChoiceGroup` au-delà. `summary` remplace la valeur lue au repos quand
+  elle dit plus que l'option (« Brillant · laqué » sur un uni). Exemples : matière, brillance,
+  surface « Aspect d'origine / Personnalisée ».
+- **`RangeRow`** : la valeur au repos (« 40 % ») ; ouverte, son `RangeField`. Exemple : le
+  fumé.
+
 ### `ChoiceGroup`
 
 Au-delà de quatre options, ou quand une option porte un aperçu (pastille de finition,
@@ -118,10 +152,40 @@ pigment), les choix restent des boutons `Button` avec `aria-pressed`, regroupés
 libellé et renvoyés à la ligne. Exemples : forme et finition de la lunette, dessin des index,
 heures des index (quatre colonnes). Aucun menu déroulant.
 
+### Ligne de teinte : `TintRow` (`src/ui/colors`)
+
+**Toute teinte d'un panneau de pièce est une `TintRow`** : une `SettingRow` dont l'éditeur est
+`ColorField` en forme compacte.
+
+- **Au repos** : libellé de la zone (« Encre », « Accent »), pastille de la teinte rendue, et sa
+  source (« Encre du cadran ») ou, en teinte libre, son nom (« Rouge carmin »).
+- **Ouverte**, dans cet ordre :
+  1. pour une zone qui ne s'applique qu'à certains repères (`placement`), le choix de ces
+     repères ; « Aucun » masque la teinte ;
+  2. les sources, chacune une seule fois, puis « Couleur libre » (`SegmentedControl`) ;
+  3. en couleur libre : les teintes proposées, puis **« Personnaliser »**, qui réunit au même
+     endroit les couleurs récentes, le spectre, la teinte, le nom avec sa référence RAL et le
+     champ HEX. « Personnaliser » reste ouvert d'une fois sur l'autre, et s'ouvre de lui-même
+     quand la teinte n'est pas une teinte proposée.
+- Passer d'une source à « Couleur libre » part de la teinte rendue : la montre ne change pas
+  d'un coup.
+
+Dans un panneau de pièce, `TintRow` n'est pas appelée à la main : `PartSettings` la crée à
+partir des capacités de la pièce (ci-dessous).
+
+### Ligne de texture : `TextureRow` (`src/ui/colors`)
+
+La texture d'une surface de cadran : son nom au repos ; ouverte, le carrousel des textures,
+chacune en aperçu rond (`FinishPreview`) dans la matière, la teinte et la brillance
+courantes, puis la taille et la profondeur du motif choisi, s'il en a. Les noms viennent du
+catalogue (`dialTextureName`, `src/ui/colors/texture-names.ts`).
+
 ### Réglage de couleur : `ColorField` (`src/ui/colors`)
 
-**Toute couleur d'un panneau passe par `ColorField`** — couleur principale d'un élément,
-encre du réhaut, fumé, réserve de marche, index personnalisé. Toujours dans cet ordre :
+`ColorField` est **l'éditeur** d'une teinte : `TintRow` l'emploie en forme compacte
+(`compact`). Les panneaux pas encore décrits par leurs capacités l'emploient encore seul, en
+forme complète ; ils passeront à `TintRow` en migrant vers `PartSettings`. Toujours dans cet
+ordre :
 
 1. un libellé (`.section-label`), omis seulement quand le titre du panneau nomme déjà la
    couleur et qu'il n'y a pas de mode ;
@@ -157,9 +221,8 @@ aucun panneau n'appelle `ColorPicker` directement.
 ### Réglage de matière : `MaterialField` (`src/ui/colors`)
 
 Une **matière** décrit la substance d'un petit élément imprimé ou appliqué — d'abord les
-chiffres. Elle ne se confond pas avec une **finition de surface** (soleillé, guilloché,
-azuré…), qui décrit le motif d'une grande surface et se choisit dans un carrousel avec
-l'aperçu rond du motif (`FinishPreview`).
+chiffres. Elle ne se confond pas avec la **texture** d'une grande surface (soleillé,
+guilloché, azuré…), qui se choisit dans une `TextureRow`.
 
 Le catalogue vit dans `src/core/config/material.ts` (trois axes, schéma du lien, résolution)
 et le rendu dans `MaterialLibrary.printed` : un seul endroit pour ajouter une matière.
@@ -191,6 +254,63 @@ de ses valeurs par défaut, en gardant la teinte de métal et le pigment déjà 
   onchange={(numerals) => (details = { ...details, numerals })}
 />
 ```
+
+### Panneau de pièce : `PartSettings` et capacités
+
+Un panneau de pièce ne se code plus pièce par pièce. Chaque pièce **déclare ses capacités**
+dans `src/core/config/capabilities.ts` (sans interface, testé à part), et `PartSettings`
+(`src/ui/colors`) en déduit ses lignes. Spécification de référence :
+[capacités des pièces](capacites-pieces.md).
+
+**Ordre canonique des sections** (`SECTION_ORDER`), le même dans tous les panneaux :
+
+| Section | Contenu | Exemple |
+| --- | --- | --- |
+| `link` | Le lien qui remplace d'autres réglages | « Comme le boîtier » |
+| `material` | La matière, qui décide des réglages suivants | Métal, laque, encre |
+| `tint` | La teinte propre de la pièce | Teinte du fond |
+| `texture` | Le motif ou le grain, avec taille et profondeur | Guilloché |
+| `gloss` | La brillance, ou la finition pour un métal | Satiné, brossé |
+| `pigment` | La paire jour et nuit du luminescent | C3 |
+| `marking` | Une ligne par zone imprimée | Encre, accent |
+| `design` | Le dessin et les dimensions propres à la pièce | Graduations, position |
+
+- Le **choix de la ligne de grille** (carrousel), ou les réglages qui décident de la forme de
+  la pièce (anneau, complication), ouvre le panneau, dans le snippet `lead`.
+- Les **lignes** suivent, rangées par section, dans **un seul** `SettingGroup` : ouvrir une
+  ligne referme celle qui l'était, d'une section à l'autre. Les sections n'ont pas de titre :
+  l'ordre suffit, et la plupart ne comptent qu'une ligne.
+- Le **dessin** propre à la pièce ferme le panneau, dans le snippet `design`.
+
+**Types de réglage** (`Setting`), et la ligne qui affiche chacun :
+
+| Type | Ligne | Exemples |
+| --- | --- | --- |
+| `tint` | `TintRow`, ou `SettingRow` fixe si la matière impose sa teinte (`fixed`) | Couleur du fond, encre, accent, bord du fumé |
+| `choice` | `ChoiceRow` | Matière, brillance, surface d'une zone |
+| `range` | `RangeRow` | Fumé |
+| `texture` | `TextureRow`, avec ses curseurs de motif | Texture du cadran |
+
+`PartSettings` reçoit et rend une configuration entière (`onchange(config)`). Le panneau qui
+l'héberge garde l'aperçu, « Rétablir » et l'enregistrement à la fermeture.
+
+**Ajouter une pièce** :
+
+1. l'ajouter à `CAPABLE_PARTS`, et décrire ses réglages dans `partCapabilities` : type,
+   section, valeur, options ou sources, teinte rendue, repères éventuels ;
+2. écrire ses changements dans `setTint`, `setPlacement`, `setChoice` et `setRange` ;
+3. ajouter les libellés dans `settings` (`src/core/i18n/messages.ts`, en français et en
+   anglais) ;
+4. dans le panneau, remplacer ses branches propres par `PartSettings`, avec son carrousel en
+   `lead` et son dessin en `design` ;
+5. tester ses capacités dans `capabilities.test.ts`, et son rendu par un instantané s'il
+   change.
+
+Pièces migrées : la **piste des minutes** (`chapterRing`), puis le **cadran** (`dial`) et ses
+zones, **anneau** (`ring`), **sous-cadrans** (`subdials`) et **réserve** (`powerReserve`). Une
+zone commence par sa surface, « Aspect d'origine » (elle suit le cadran) ou « Personnalisée »
+(matière, texture et brillance propres). Les sources de teinte (`TINT_SOURCES`) et les
+libellés de `settings` sont partagés : une même source porte le même nom partout.
 
 ### `Sheet`
 

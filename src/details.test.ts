@@ -19,7 +19,7 @@ it('preserves every detail in a shared link without modifying historic links', (
     '#2',
   );
   config.details = {
-    dial: { fume: 0.7, edgeColor: '#172C3B', grainSize: 0.7, grainDepth: 0.5, grainRoughness: 1.1 },
+    dial: { fume: 0.7, edgeColor: '#172C3B', grainSize: 0.7, grainDepth: 0.5 },
     rehaut: { ink: '#173445', accent: '#E58B42', accentAt: 'zero', labelSize: 1.2, lineWidth: 1.1 },
     indices: {
       '12': { style: 'triangles', indexLength: 1.4, finish: 'applied-gold', lume: 'bgw9' },
@@ -36,7 +36,7 @@ it('preserves every detail in a shared link without modifying historic links', (
     },
   };
   expect(decodeConfigHash(encodeConfigHash(config), catalog)).toEqual({ config, notice: '' });
-  expect(detailTraits('dial-finish', config, 'fr')).toContainEqual({
+  expect(detailTraits('dial-texture', config, 'fr')).toContainEqual({
     label: 'Intensité du fumé',
     value: '70 %',
   });

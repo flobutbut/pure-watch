@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { linkPayload } from './link';
-import { hexField } from './hex';
+import { hexField, openRow } from './hex';
 
 test.setTimeout(90_000);
 const link = (payload: object) =>
@@ -46,8 +46,10 @@ test('la piste garde sa ligne, son style et ses réglages sans modifier le réha
   await slider(page, 'Longueur des grandes graduations', 1);
   await slider(page, 'Épaisseur des grandes graduations', 1.6);
   await slider(page, 'Position de la piste', 1);
+  await openRow(page, 'Encre');
   await page.getByRole('radio', { name: 'Couleur libre', exact: true }).click();
   await (await hexField(page)).fill('#C92750');
+  await openRow(page, 'Accent');
   await page.getByRole('radio', { name: 'Les quatre quarts', exact: true }).click();
   await page.locator('dialog .body').evaluate((el) => {
     el.scrollTop = 0;

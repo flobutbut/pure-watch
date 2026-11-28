@@ -100,7 +100,7 @@ describe('anneau du cadran', () => {
       ...colorChoice(ring, 'ring'),
       color: '#C0A060',
       details: {
-        ring: { shape: 'ring', inner: 0.1, outer: 0.2, relief: 'raised', finish: 'sunburst' },
+        ring: { shape: 'ring', inner: 0.1, outer: 0.2, relief: 'raised', texture: 'sunburst' },
       },
     });
     expect(dialRing(tuned)).toEqual({ inner: 0.1, outer: 0.2, relief: 'raised' });
@@ -108,7 +108,7 @@ describe('anneau du cadran', () => {
     // Choisir à nouveau l'anneau dans la grille le ramène à ses proportions d'origine.
     const again = pick(tuned, 'ring');
     expect(dialRing(again)).toEqual({ inner: 0.69, outer: 0.95, relief: 'raised' });
-    expect(again.details?.ring).toMatchObject({ color: '#C0A060', finish: 'sunburst' });
+    expect(again.details?.ring).toMatchObject({ color: '#C0A060', texture: 'sunburst' });
   });
 
   it('passe dans le lien', () => {
@@ -121,7 +121,8 @@ describe('anneau du cadran', () => {
           inner: 0,
           outer: 0.455,
           relief: 'raised',
-          finish: 'grained',
+          texture: 'grained',
+          gloss: 'matte',
           surface: { grainSize: 1.5 },
         },
       },
@@ -191,7 +192,7 @@ describe('anneau du cadran', () => {
     const config = withColorChoice(pick(defaultConfig(), 'ring'), 'ring', {
       color: '#F4F2EC',
       finish: '',
-      details: { ring: { shape: 'ring', relief: 'raised', finish: 'sunburst' } },
+      details: { ring: { shape: 'ring', relief: 'raised', texture: 'sunburst' } },
     });
     const traits = identitySections(visibleRows(catalog.rows, config), config)
       .flatMap((s) => s.traits)

@@ -54,7 +54,26 @@ try {
     await page.evaluate(
       async ({ finish, indices }) => {
         const review = window.__cushionReview;
-        review.config.dial.finish = finish;
+        // Retired single finish, translated (documentation/correspondance-finitions-cadran.md).
+        Object.assign(review.config.dial, {
+          material:
+            finish === 'iridescent-pearl'
+              ? 'mother-of-pearl'
+              : finish === 'iridescent-oil'
+                ? 'oil'
+                : 'metal',
+          texture: ['matte', 'lacquer', 'iridescent-pearl', 'iridescent-oil'].includes(finish)
+            ? 'plain'
+            : finish === 'fume'
+              ? 'sunburst'
+              : finish,
+          gloss:
+            finish === 'lacquer'
+              ? 'gloss'
+              : ['matte', 'linen', 'leather', 'topographic'].includes(finish)
+                ? 'matte'
+                : 'satin',
+        });
         review.config.dial.indices.style = indices;
         review.config.dial.indices.numerals = 'none';
         review.config.dial.chapterRing = 'railroad';

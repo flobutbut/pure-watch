@@ -26,6 +26,7 @@
     mode,
     onmode,
     matches = [],
+    compact = false,
     onchange,
     oncommit,
   }: {
@@ -40,6 +41,11 @@
     onmode?: (mode: T) => void;
     /** Couleurs d'autres éléments de la montre, reprises d'un geste en couleur libre. */
     matches?: readonly { label: string; color: string }[];
+    /**
+     * Dans une ligne de teinte (`TintRow`) : la ligne porte déjà le libellé, et le sélecteur
+     * replie ses réglages fins derrière « Personnaliser ».
+     */
+    compact?: boolean;
     onchange: (value: HexColor) => void;
     oncommit?: () => void;
   } = $props();
@@ -48,7 +54,7 @@
 </script>
 
 <section class="color-field" aria-label={name}>
-  {#if label}<p class="section-label">{label}</p>{/if}
+  {#if label && !compact}<p class="section-label">{label}</p>{/if}
   {#if modes && mode !== undefined && onmode}
     <SegmentedControl label={name} value={mode} options={modes} onchange={onmode} />
   {/if}
@@ -62,7 +68,7 @@
         {/each}
       </div>
     {/if}
-    <ColorPicker {value} {presets} {onchange} {oncommit} />
+    <ColorPicker {value} {presets} {compact} {onchange} {oncommit} />
   {/if}
 </section>
 
