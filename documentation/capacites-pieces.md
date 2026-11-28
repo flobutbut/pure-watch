@@ -144,6 +144,8 @@ Chaque étape commence par un **instantané du rendu actuel** des pièces touch�
 4. **Famille B**, les index, puis le texte du cadran. Instantané préalable du matériau des index et des réglages par heure. **Faite le 28 novembre 2026** : `indices.finish` devient `indices.material` (métal appliqué, laque appliquée, impression) et `indices.metal` (nuancier), y compris heure par heure ; les chiffres en métal prennent tout le nuancier (or rose compris) ; panneau des index par `PartSettings` ; saisie de la marque et de la seconde ligne du cadran (`TextRow`). Le rendu des index est inchangé (instantané).
 5. **Familles D et E**, surtout des libellés et le nuancier métal. Instantané préalable de `caseMetal`, de la boucle et du bracelet métal. **Faite le 28 novembre 2026** : `case.finish` (mixte, brossé, poli, sablé) et `case.treatment` (aucun, noir PVD, patine), deux lignes de grille ; rendu des six anciennes finitions inchangé (`case-metal-snapshot.test.ts`), PVD désormais combinable avec toute finition ; lunette et boucle traduites dans ce modèle ; bracelet métal sur le nuancier, libellés « Teinte du métal » et « Teinte de la boucle ». Le choix de finition de la lunette garde son interface actuelle ; `strap.type` et `strap.material` ne sont pas renommés dans le code.
 
+**Après l’étape 5, le 28 novembre 2026** : le réhaut, l’insert de lunette et le disque de date passent aussi par `PartSettings`. Le réhaut garde son profil en tête et ses graduations (longueur, épaisseur, taille des inscriptions) en fin de panneau ; son encre et son accent sont des lignes de teinte, comme ceux de la piste des minutes.
+
 ## Décisions à prendre
 
 1. **Le nuancier métal unique — décidé le 28 novembre 2026 : on unifie**, sans conserver l’ancien aspect des liens existants.

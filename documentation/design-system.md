@@ -332,7 +332,12 @@ avec copie de la couleur du cadran), puis les **index** (`indices` : métal appl
 appliquée ou impression ; teinte du nuancier, couleur de laque ou encre ; un imprimé
 luminescent prend la teinte de son pigment). Le cadran porte aussi sa **marque** et sa
 **seconde ligne** (section `marking`). Les réglages heure par heure et le panneau des repères
-horaires proposent les mêmes aspects d'index en un seul choix (`INDEX_ASPECTS`). Une
+horaires proposent les mêmes aspects d'index en un seul choix (`INDEX_ASPECTS`). Enfin, le
+**réhaut** (`rehaut` : comme le cadran, matière du boîtier ou couleur libre, puis l'encre et
+l'accent de ses graduations ; profil en tête, graduations en fin), l'**insert de lunette**
+(`bezel`) et le **disque de date** (`date` : blanc, noir ou comme le cadran, en pastilles).
+Toutes les teintes des panneaux de pièce passent désormais par `PartSettings` ; seuls le
+bracelet souple, les chiffres et les réglages heure par heure gardent leur `ColorField`. Une
 zone commence par sa surface, « Aspect d'origine » (elle suit le cadran) ou « Personnalisée »
 (matière, texture et brillance propres). Les sources de teinte (`TINT_SOURCES`) et les
 libellés de `settings` sont partagés : une même source porte le même nom partout.

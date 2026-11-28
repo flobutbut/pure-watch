@@ -220,3 +220,45 @@ describe('index', () => {
     expect(ids('indices', config)).toEqual(['material']);
   });
 });
+
+describe('réhaut, lunette et date', () => {
+  it('le réhaut suit le cadran, la matière du boîtier ou une couleur, avec encre et accent', () => {
+    const config = defaultConfig();
+    config.rehaut = { ...config.rehaut, profile: 'sloped', scale: 'minutes' };
+    expect(ids('rehaut', config)).toEqual(['color', 'ink', 'accent']);
+    const metal = setTint('rehaut', config, 'color', 'case');
+    expect(metal.rehaut.finish).toBe('metal');
+    const free = setTint('rehaut', metal, 'color', '#223344');
+    expect(free.rehaut).toMatchObject({ finish: 'custom', color: '#223344' });
+    const ink = setTint('rehaut', free, 'ink', '#c9a24a');
+    expect(ink.details?.rehaut).toEqual({ ink: '#C9A24A' });
+    const accent = setPlacement('rehaut', ink, 'accent', 'quarters');
+    expect(accent.details?.rehaut).toEqual({ ink: '#C9A24A', accentAt: 'quarters' });
+    expect(ids('rehaut', defaultConfig())).toEqual(['color']);
+  });
+
+  it('la lunette propose la couleur de son insert, seulement s’il existe', () => {
+    expect(ids('bezel')).toEqual([]);
+    const config = defaultConfig();
+    config.bezel.type = 'rotating';
+    config.bezel.insert = 'aluminium';
+    config.bezel.scale = 'dive-60';
+    expect(ids('bezel', config)).toEqual(['insert']);
+    expect(setTint('bezel', config, 'insert', '#0ab1c2').bezel.color).toBe('#0AB1C2');
+  });
+
+  it('le disque de date est blanc, noir ou comme le cadran', () => {
+    const config = defaultConfig();
+    config.complications = [{ type: 'date', position: '3h' }];
+    expect(ids('date', config)).toEqual(['disc']);
+    const dial = setChoice('date', config, 'disc', 'dial');
+    expect(dial.complications[0]).toMatchObject({ type: 'date', disc: 'dial' });
+  });
+});
+
+it('le réhaut retrouve sa couleur libre après avoir suivi le boîtier', () => {
+  let config = setTint('rehaut', defaultConfig(), 'color', '#c85432');
+  config = setTint('rehaut', config, 'color', 'case');
+  const color = partCapabilities('rehaut', config).settings[0] as TintSetting;
+  expect(color).toMatchObject({ value: 'case', memory: '#C85432' });
+});

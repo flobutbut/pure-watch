@@ -11,15 +11,11 @@
     target,
     config,
     settingsRows,
-    presets,
-    oncommit,
     onchange,
   }: {
     target: 'chapterRing' | 'rehautScale';
     config: WatchConfig;
     settingsRows: RowDef[];
-    presets: { name: string; color: string }[];
-    oncommit: () => void;
     onchange: (style: string, details: WatchDetails) => void;
   } = $props();
   const m = $derived(SCALE_LABELS[i18n.locale]);
@@ -51,8 +47,6 @@
     <DetailSettings
       target="rehaut"
       {config}
-      {presets}
-      {oncommit}
       value={details}
       onchange={(details) => onchange(style, details)}
     />

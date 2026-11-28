@@ -26,7 +26,8 @@
   } = $props();
   const ids = $derived(
     target === 'date'
-      ? ['date-window', 'date-disc', 'date-loupe']
+      ? // The disc is a tint line of the date panel (PartSettings).
+        ['date-window', 'date-loupe']
       : target === 'reserve'
         ? ['power-reserve-style']
         : smallSeconds(config)

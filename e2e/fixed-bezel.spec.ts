@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { linkPayload } from './link';
-import { hexField } from './hex';
+import { hexField, openRow } from './hex';
 
 test.setTimeout(90_000);
 const link = (data: object) => '/#v1.' + Buffer.from(JSON.stringify(data)).toString('base64url');
@@ -55,6 +55,7 @@ test('la lunette fixe partage ses graduations et sa couleur sans proposer de rot
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowUp');
   await page.getByRole('button', { name: 'Paramètres de la lunette', exact: true }).click();
+  await openRow(page, 'Couleur de l’insert');
   await (await hexField(page)).fill('#3A6382');
   await page.getByRole('button', { name: 'Fermer les couleurs', exact: true }).click();
   expect(payload(page)).toMatchObject({ n: 10, p: 5, q: '#3A6382' });

@@ -132,16 +132,13 @@ test('les graduations du réhaut ont leur panneau et préservent sa matière et 
   await trigger.click();
   await page.getByRole('region', { name: 'Graduations', exact: true }).scrollIntoViewIfNeeded();
   await page.getByRole('radio', { name: '24 heures', exact: true }).click();
-  await page
-    .getByRole('radiogroup', { name: 'Couleur des inscriptions', exact: true })
-    .getByRole('radio', { name: 'Couleur libre', exact: true })
-    .click();
-  await (
-    await hexField(page, page.getByRole('region', { name: 'Graduations', exact: true }))
-  ).fill('#C9A24A');
+  await openRow(page, 'Encre');
+  await page.getByRole('radio', { name: 'Couleur libre', exact: true }).click();
+  await (await hexField(page)).fill('#C9A24A');
   await slider(page, 'Longueur des traits', 1.3);
   await slider(page, 'Épaisseur des traits', 1.4);
   await slider(page, 'Taille des inscriptions', 1.2);
+  await openRow(page, 'Accent');
   await page.getByRole('radio', { name: 'Les quatre quarts', exact: true }).click();
   await page.locator('dialog .body').evaluate((el) => {
     el.scrollTop = 0;

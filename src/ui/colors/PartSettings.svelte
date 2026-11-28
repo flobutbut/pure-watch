@@ -75,13 +75,14 @@
   const heading = (section: SettingSection) => m.sections[section];
 
   function chooseSource(setting: TintSetting, source: string) {
-    // Passer en teinte libre part de la teinte rendue : la montre ne change pas d'un coup.
+    // Passer en teinte libre retrouve la teinte mémorisée, sinon part de la teinte rendue :
+    // la montre ne change pas d'un coup.
     onchange(
       setTint(
         part,
         config,
         setting.id,
-        source === CUSTOM ? setting.resolved : (source as TintSource),
+        source === CUSTOM ? (setting.memory ?? setting.resolved) : (source as TintSource),
       ),
     );
   }

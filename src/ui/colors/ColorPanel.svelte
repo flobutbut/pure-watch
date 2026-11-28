@@ -19,7 +19,6 @@
   import RingSettingsPanel from './RingSettings.svelte';
   import type { WatchDetails } from '../../core/config/details';
   import type { NumeralSystem } from '../../core/config/numerals';
-  import { REHAUT_FINISHES } from '../../core/config/rehaut';
   import type { WatchConfig } from '../../core/config/types';
   import SegmentedControl from '../kit/SegmentedControl.svelte';
   import RestoreButton from '../kit/RestoreButton.svelte';
@@ -38,7 +37,6 @@
   import MarkerSettings from './MarkerSettings.svelte';
   import ScaleSettings from './ScaleSettings.svelte';
   import RehautSettings from './RehautSettings.svelte';
-  import { hasBezelInsert } from '../../core/config/bezel';
   import ColorField, { CUSTOM } from './ColorField.svelte';
   import MaterialField from './MaterialField.svelte';
   import PartSettings from './PartSettings.svelte';
@@ -128,26 +126,27 @@
       ? { size: INDEX_LENGTH_RANGE, width: INDEX_WIDTH_RANGE, radius: INDEX_RADIUS_RANGE }
       : { size: NUMERAL_SIZE_RANGE, width: null, radius: NUMERAL_RADIUS_RANGE },
   );
+  /**
+   * Parts still edited by the colour field alone (strap, lugs…); the others are described by
+   * their capabilities and edited through PartSettings.
+   */
   const free = $derived(
-    target === 'rehautScale' ||
-      target === 'markers' ||
-      target === 'strap' ||
-      target === 'date' ||
-      // Décrites par leurs capacités : leurs teintes sont des lignes de PartSettings.
-      target === 'chapterRing' ||
-      target === 'dial' ||
-      surfaceTarget
-      ? false
-      : target === 'lugs'
-        ? false
-        : target === 'bezel'
-          ? hasBezelInsert(config)
-          : target === 'indices'
-            ? false
-            : target === 'rehaut'
-              ? finish === 'custom'
-              : // Hands and seconds hand are described by their capabilities (PartSettings).
-                target !== 'hands' && target !== 'seconds',
+    !(
+      [
+        'rehautScale',
+        'markers',
+        'strap',
+        'date',
+        'chapterRing',
+        'dial',
+        'lugs',
+        'bezel',
+        'indices',
+        'rehaut',
+        'hands',
+        'seconds',
+      ] as const
+    ).some((part) => part === target) && !surfaceTarget,
   );
   const choice = $derived<ColorChoice>({
     details,
@@ -260,19 +259,17 @@
    */
   const linkable = $derived(target === 'numerals');
   const colorModes = $derived(
-    target === 'rehaut'
-      ? REHAUT_FINISHES.map((item) => ({ value: item.id, label: t().rehautFinish[item.id]! }))
-      : linkable
-        ? [
-            {
-              value: 'match',
-              label: t().colors.dialInk,
-            },
-            { value: CUSTOM, label: t().colors.custom },
-          ]
-        : undefined,
+    linkable
+      ? [
+          {
+            value: 'match',
+            label: t().colors.dialInk,
+          },
+          { value: CUSTOM, label: t().colors.custom },
+        ]
+      : undefined,
   );
-  const colorMode = $derived(target === 'rehaut' ? finish : matched ? 'match' : CUSTOM);
+  const colorMode = $derived(matched ? 'match' : CUSTOM);
   const colorMatches = $derived(
     linkable
       ? [
@@ -284,8 +281,7 @@
       : [],
   );
   function chooseMode(mode: string) {
-    if (target === 'rehaut') finish = mode as typeof finish;
-    else if (mode === CUSTOM) matched = false;
+    if (mode === CUSTOM) matched = false;
     else {
       if (target !== 'seconds') selectHex(printInk(effectiveDialColor(config.dial)));
       matched = true;
@@ -304,6 +300,8 @@
     dialSurface = adopted.dialSurface;
     handSurface = adopted.handSurface;
     indexSurface = adopted.indexSurface;
+    if (target === 'rehaut') finish = adopted.finish;
+    if (complicationTarget) complications = next.complications;
   }
   // An unfinished HEX entry is ignored: the last valid colour, still shown on the watch, is kept.
   /** Saves and closes, as a click beside the sheet does (also used by the arrow keys). */
@@ -314,9 +312,22 @@
   }
 </script>
 
+{#snippet rehautSection(section: 'profile' | 'scale', watch: WatchConfig)}
+  <RehautSettings
+    config={watch}
+    {settingsRows}
+    {section}
+    onprofile={(value) => (rehautProfile = value)}
+    onchange={(style, value) => {
+      graduationStyle = style;
+      details = value;
+    }}
+  />
+{/snippet}
+
 {#snippet elementColor()}
   <ColorField
-    label={target === 'rehaut' ? t().colors.rehautFinish : colorModes && t().colors.color}
+    label={colorModes && t().colors.color}
     value={color}
     {presets}
     modes={colorModes}
@@ -359,21 +370,31 @@
       onchange={(value) => (strap = value)}
     />{/if}
   {#if target === 'date'}
-    <ComplicationSettings
-      {settingsRows}
-      target="date"
-      config={{
-        ...config,
-        complications,
-        details,
-        crystal: { ...config.crystal, cyclops: cyclops ?? config.crystal.cyclops },
-      }}
-      onchange={(value) => {
-        complications = value.complications;
-        cyclops = value.crystal.cyclops;
-      }}
-      ondetails={(value) => (details = value)}
-    />
+    <PartSettings
+      part="date"
+      config={withColorChoice(config, target, choice)}
+      {presets}
+      oncommit={close}
+      onchange={adopt}
+    >
+      {#snippet lead()}
+        <ComplicationSettings
+          {settingsRows}
+          target="date"
+          config={{
+            ...config,
+            complications,
+            details,
+            crystal: { ...config.crystal, cyclops: cyclops ?? config.crystal.cyclops },
+          }}
+          onchange={(value) => {
+            complications = value.complications;
+            cyclops = value.crystal.cyclops;
+          }}
+          ondetails={(value) => (details = value)}
+        />
+      {/snippet}
+    </PartSettings>
   {/if}
   {#if target === 'dial' || surfaceTarget}
     {@const watch = withColorChoice(config, target, choice)}
@@ -423,8 +444,6 @@
             <DetailSettings
               {target}
               config={watch}
-              {presets}
-              oncommit={close}
               value={details}
               onchange={(value) => (details = value)}
             />
@@ -453,23 +472,32 @@
       {/snippet}
     </PartSettings>
   {/if}
-  {#if bezelLayout}
-    <BezelSettings value={bezelLayout} {config} onchange={(value) => (bezelLayout = value)} />
+  {#if target === 'bezel'}
+    <PartSettings
+      part="bezel"
+      config={withColorChoice(config, target, choice)}
+      {presets}
+      oncommit={close}
+      onchange={adopt}
+    >
+      {#snippet design()}
+        {#if bezelLayout}
+          <BezelSettings value={bezelLayout} {config} onchange={(value) => (bezelLayout = value)} />
+        {/if}
+      {/snippet}
+    </PartSettings>
   {/if}
   {#if lugJoin}<LugSettings value={lugJoin} onchange={(value) => (lugJoin = value)} />{/if}
   {#if target === 'rehaut'}
-    <RehautSettings
-      config={withColorChoice(config, target, choice)}
-      {settingsRows}
-      {presets}
-      oncommit={close}
-      surface={elementColor}
-      onprofile={(value) => (rehautProfile = value)}
-      onchange={(style, value) => {
-        graduationStyle = style;
-        details = value;
-      }}
-    />
+    {@const watch = withColorChoice(config, target, choice)}
+    <PartSettings part="rehaut" config={watch} {presets} oncommit={close} onchange={adopt}>
+      {#snippet lead()}
+        {@render rehautSection('profile', watch)}
+      {/snippet}
+      {#snippet design()}
+        {@render rehautSection('scale', watch)}
+      {/snippet}
+    </PartSettings>
   {/if}
   {#if target === 'chapterRing'}
     {@const watch = withColorChoice(config, target, choice)}
@@ -479,8 +507,6 @@
           {target}
           config={watch}
           {settingsRows}
-          {presets}
-          oncommit={close}
           onchange={(style, value) => {
             graduationStyle = style;
             details = value;
@@ -497,8 +523,6 @@
       {target}
       config={withColorChoice(config, target, choice)}
       {settingsRows}
-      {presets}
-      oncommit={close}
       onchange={(style, value) => {
         graduationStyle = style;
         details = value;

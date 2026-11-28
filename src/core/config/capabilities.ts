@@ -5,7 +5,11 @@
  *
  * Les pièces y entrent une à une. Celles qui n'y sont pas encore gardent leur panneau propre.
  */
-import { chapterRingColor, effectiveDialColor, hasIntrinsicColor } from './dial';
+import { chapterRingColor, effectiveDialColor, hasIntrinsicColor, printInk } from './dial';
+import { effectiveRehautScale, rehautColor, rehautSettings } from './rehaut';
+import { hasBezelInsert } from './bezel';
+import { DATE_DISCS, dateComplication } from './date';
+import { setAtPath } from './path';
 import { INDEX_MATERIALS, handColor, normalizeHex } from './colors';
 import { METAL_SHADE_COLORS, METAL_SHADES } from './metals';
 
@@ -35,6 +39,9 @@ export const CAPABLE_PARTS = [
   'hands',
   'seconds',
   'indices',
+  'rehaut',
+  'bezel',
+  'date',
 ] as const;
 export type CapablePart = (typeof CAPABLE_PARTS)[number];
 
@@ -64,7 +71,16 @@ export const ACCENT_PLACEMENTS = ['none', 'zero', 'quarters'] as const;
 export type AccentPlacement = (typeof ACCENT_PLACEMENTS)[number];
 
 /** Teintes qu'une zone peut suivre au lieu d'une teinte libre. Un même nom partout. */
-export const TINT_SOURCES = ['dialInk', 'ink', 'auto', 'original', 'toneOnTone', 'hands'] as const;
+export const TINT_SOURCES = [
+  'dialInk',
+  'ink',
+  'auto',
+  'original',
+  'toneOnTone',
+  'hands',
+  'dial',
+  'case',
+] as const;
 export type TintSource = (typeof TINT_SOURCES)[number];
 
 /** Suivre entièrement le cadran, ou régler sa propre surface. */
@@ -74,7 +90,7 @@ export type SurfaceLink = (typeof SURFACE_LINKS)[number];
 export interface TintSetting {
   kind: 'tint';
   /** Zone colorée de la pièce ; nomme aussi son libellé. */
-  id: 'ink' | 'accent' | 'color' | 'edge' | 'lacquer' | 'seconds';
+  id: 'ink' | 'accent' | 'color' | 'edge' | 'lacquer' | 'seconds' | 'insert';
   section: SettingSection;
   /** Sources proposées, dans l'ordre d'affichage ; la teinte libre vient toujours après. */
   sources: readonly TintSource[];
@@ -84,6 +100,11 @@ export interface TintSetting {
   resolved: HexColor;
   /** Teinte imposée par la matière : la ligne l'affiche sans rien proposer. */
   fixed?: boolean;
+  /**
+   * Teinte libre mémorisée pendant qu'une source est suivie : revenir à « Couleur libre »
+   * la retrouve. Sans elle, la teinte libre part de la teinte rendue.
+   */
+  memory?: HexColor;
   /** Zones qui ne s'appliquent qu'à certains repères (accent). */
   placement?: { value: AccentPlacement; options: readonly AccentPlacement[] };
   /** Teintes d'autres pièces à copier d'un geste en teinte libre. */
@@ -94,11 +115,11 @@ export interface TintSetting {
 
 /** Libellés des options d'un choix (`settings` dans messages.ts). */
 export type ChoiceVocabulary =
-  'materials' | 'handMaterials' | 'indexMaterials' | 'glosses' | 'links' | 'metals';
+  'materials' | 'handMaterials' | 'indexMaterials' | 'glosses' | 'links' | 'metals' | 'discs';
 
 export interface ChoiceSetting {
   kind: 'choice';
-  id: 'link' | 'material' | 'gloss' | 'metal';
+  id: 'link' | 'material' | 'gloss' | 'metal' | 'disc';
   section: SettingSection;
   value: string;
   options: readonly string[];
@@ -423,6 +444,89 @@ export function partCapabilities(part: CapablePart, config: WatchConfig): PartCa
         });
       break;
     }
+    case 'rehaut': {
+      const rehaut = rehautSettings(config);
+      const track = config.details?.rehaut ?? {};
+      settings = [
+        {
+          kind: 'tint',
+          id: 'color',
+          section: 'tint',
+          sources: ['dial', 'case'],
+          value:
+            rehaut.finish === 'dial'
+              ? 'dial'
+              : rehaut.finish === 'metal'
+                ? 'case'
+                : hex(rehaut.color),
+          resolved: hex(rehautColor(config)),
+          memory: hex(rehaut.color),
+          metal: rehaut.finish === 'metal',
+        },
+      ];
+      // Its ink and accent only exist on a profile wide enough to carry graduations.
+      if (effectiveRehautScale(config) !== 'none') {
+        const own = track.ink && track.ink !== 'auto' ? hex(track.ink) : null;
+        const ink = own ?? hex(printInk(rehautColor(config)));
+        const accent = track.accent && track.accent !== 'auto' ? hex(track.accent) : null;
+        settings.push(
+          {
+            kind: 'tint',
+            id: 'ink',
+            section: 'marking',
+            sources: ['auto'],
+            value: own ?? 'auto',
+            resolved: ink,
+          },
+          {
+            kind: 'tint',
+            id: 'accent',
+            section: 'marking',
+            sources: ['ink'],
+            value: accent ?? 'ink',
+            resolved: accent ?? ink,
+            placement: { value: track.accentAt ?? 'none', options: ACCENT_PLACEMENTS },
+          },
+        );
+      }
+      break;
+    }
+    case 'bezel': {
+      settings = hasBezelInsert(config)
+        ? [
+            {
+              kind: 'tint',
+              id: 'insert',
+              section: 'tint',
+              sources: [],
+              value: hex(config.bezel.color),
+              resolved: hex(config.bezel.color),
+            },
+          ]
+        : [];
+      break;
+    }
+    case 'date': {
+      const date = dateComplication(config);
+      settings = date
+        ? [
+            {
+              kind: 'choice',
+              id: 'disc',
+              section: 'tint',
+              value: date.disc,
+              options: ['white', 'black', 'dial'],
+              vocabulary: 'discs',
+              swatches: {
+                white: hex(DATE_DISCS.white.color),
+                black: hex(DATE_DISCS.black.color),
+                dial: hex(effectiveDialColor(config.dial)),
+              },
+            },
+          ]
+        : [];
+      break;
+    }
     case 'seconds': {
       const follows = config.hands.second.color === 'match';
       settings = [
@@ -461,7 +565,15 @@ function patchSurface(
     for (const [key, value] of Object.entries(patch)) if (value === undefined) delete surface[key];
     return { ...config, details: { ...config.details, dial: surface as DialSurface } };
   }
-  if (part === 'chapterRing' || part === 'hands' || part === 'seconds' || part === 'indices')
+  if (
+    part === 'chapterRing' ||
+    part === 'hands' ||
+    part === 'seconds' ||
+    part === 'indices' ||
+    part === 'rehaut' ||
+    part === 'bezel' ||
+    part === 'date'
+  )
     return config;
   const section = SURFACE_SECTION[part];
   const own = config.details?.[section];
@@ -513,6 +625,28 @@ export function setTint(
             ...config,
             dial: { ...config.dial, indices: { ...config.dial.indices, color: hex(value) } },
           };
+    case 'rehaut': {
+      if (slot === 'color')
+        return {
+          ...config,
+          rehaut: {
+            ...config.rehaut,
+            ...(value === 'dial'
+              ? { finish: 'dial' }
+              : value === 'case'
+                ? { finish: 'metal' }
+                : { finish: 'custom', color: hex(value) }),
+          },
+        };
+      const track: Record<string, unknown> = { ...config.details?.rehaut };
+      if (source) delete track[slot];
+      else track[slot] = hex(value);
+      return { ...config, details: { ...config.details, rehaut: track } } as WatchConfig;
+    }
+    case 'bezel':
+      return source ? config : { ...config, bezel: { ...config.bezel, color: hex(value) } };
+    case 'date':
+      return config;
     case 'seconds':
       return {
         ...config,
@@ -540,7 +674,13 @@ export function setPlacement(
   slot: TintSetting['id'],
   placement: AccentPlacement,
 ): WatchConfig {
-  if (part !== 'chapterRing' || slot !== 'accent') return config;
+  if (slot !== 'accent') return config;
+  if (part === 'rehaut')
+    return {
+      ...config,
+      details: { ...config.details, rehaut: { ...config.details?.rehaut, accentAt: placement } },
+    };
+  if (part !== 'chapterRing') return config;
   return withChapterTrack(config, { ...config.details?.chapterRing, accentAt: placement });
 }
 
@@ -551,7 +691,9 @@ export function setChoice(
   id: ChoiceSetting['id'] | TextureSetting['id'],
   value: string,
 ): WatchConfig {
-  if (part === 'chapterRing' || part === 'seconds') return config;
+  if (part === 'chapterRing' || part === 'seconds' || part === 'rehaut' || part === 'bezel')
+    return config;
+  if (part === 'date') return setAtPath(config, `complications.date.${id}`, value);
   if (part === 'dial') return { ...config, dial: { ...config.dial, [id]: value } };
   if (part === 'hands') return { ...config, hands: { ...config.hands, [id]: value } };
   if (part === 'indices')
