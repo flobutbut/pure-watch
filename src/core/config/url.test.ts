@@ -97,7 +97,7 @@ describe('versioned watch links', () => {
 
   it('retains Unicode, custom colors, hidden settings, bits and complications', () => {
     const config = blackTonneauPilot();
-    config.case.finish = 'pvd-black'; // Hidden while ceramic is selected.
+    config.case.treatment = 'pvd-black'; // Hidden while ceramic is selected.
     config.style = 'custom';
     config.movement = 'quartz';
     config.crown.guard = true;

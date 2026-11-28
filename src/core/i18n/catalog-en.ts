@@ -79,9 +79,11 @@ export const CATALOG_EN: Record<string, RowNames> = {
       brushed: 'Brushed',
       polished: 'Polished',
       sandblasted: 'Sandblasted',
-      'pvd-black': 'Black (PVD)',
-      patina: 'Patinated',
     },
+  },
+  'case-treatment': {
+    name: 'Case treatment',
+    variants: { none: 'No treatment', 'pvd-black': 'Black (PVD)', patina: 'Patinated' },
   },
   crown: {
     name: 'Crown',

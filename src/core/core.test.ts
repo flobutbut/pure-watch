@@ -14,6 +14,7 @@ describe('catalogue', () => {
       'case-shape',
       'case-material',
       'case-finish',
+      'case-treatment',
       'crown',
       'crown-position',
       'bezel',

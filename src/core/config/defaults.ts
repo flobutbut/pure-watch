@@ -22,6 +22,7 @@ export const DEFAULT_CONFIG: Readonly<WatchConfig> = Object.freeze({
     lugJoin: 'detached',
     material: 'steel',
     finish: 'mixed',
+    treatment: 'none',
     caseback: 'solid',
   },
   crown: { style: 'onion', position: '3h', guard: false, screwed: true },

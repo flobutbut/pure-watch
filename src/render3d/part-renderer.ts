@@ -170,6 +170,11 @@ const PREVIEWS: Record<string, PreviewSpec> = {
     context: neutralDial,
     frame: quarterFrame,
   },
+  'case-treatment': {
+    layers: ['case', 'rehaut', 'lugs', 'crown', 'dial'],
+    context: neutralDial,
+    frame: quarterFrame,
+  },
   // R4 : échelle commune à toute la ligne, pour comparer les tailles.
   'case-size': {
     layers: LAYERS.filter((layer) => layer !== 'strap'),

@@ -89,9 +89,8 @@ function lookFor(finish: string, surface: MetalSurface): Look {
     case 'brushed':
       return surface === 'jewel' ? 'polished' : surface === 'satin' ? 'satin' : 'brushed';
     case 'sandblasted':
-    case 'patina':
       return 'matte';
-    default: // mixte, PVD : grandes surfaces brossées, chanfreins et couronne polis
+    default: // mixte : grandes surfaces brossées, chanfreins et couronne polis
       return surface === 'jewel' ? 'polished' : surface;
   }
 }
@@ -180,10 +179,12 @@ export class MaterialLibrary {
     const material = config.case.material in METALS ? config.case.material : 'steel';
     const intrinsic = INTRINSIC_CASE_MATERIALS.includes(material);
     const finish = intrinsic ? 'mixed' : config.case.finish;
-    const look = lookFor(finish, surface);
-    const wear = finish === 'patina' ? PATINA_WEAR[surface] : 0;
+    const treatment = intrinsic ? 'none' : config.case.treatment;
+    // The patina covers the whole surface: its own aged roughness replaces the finish.
+    const look = lookFor(treatment === 'patina' ? 'sandblasted' : finish, surface);
+    const wear = treatment === 'patina' ? PATINA_WEAR[surface] : 0;
     const instrument = this.refined && isBlackTonneau(config);
-    const key = `case:${material}:${finish}:${look}:${occlusion}:${instrument}:${wear}`;
+    const key = `case:${material}:${finish}:${treatment}:${look}:${occlusion}:${instrument}:${wear}`;
     return this.cached(key, () => {
       const spec = METALS[material]!;
       const params: THREE.MeshPhysicalMaterialParameters = {
@@ -195,7 +196,7 @@ export class MaterialLibrary {
         vertexColors: occlusion,
       };
 
-      if (finish === 'patina') {
+      if (treatment === 'patina') {
         this.patinaNoise ??= this.keep(patinaVolume());
         return applyPatina(
           new THREE.MeshPhysicalMaterial(params),
@@ -206,8 +207,8 @@ export class MaterialLibrary {
         );
       }
 
-      // Noir PVD / DLC : revêtement sombre sur le métal.
-      if (finish === 'pvd-black') {
+      // Noir PVD / DLC : revêtement sombre sur le métal, quelle que soit sa finition.
+      if (treatment === 'pvd-black') {
         params.color = '#1A1C20';
         params.metalness = 0.9;
         params.roughness = 0.36;
@@ -231,7 +232,7 @@ export class MaterialLibrary {
         switch (look) {
           case 'polished':
             params.color = new THREE.Color(params.color as string).offsetHSL(0, 0, 0.04);
-            params.roughness = finish === 'pvd-black' ? 0.14 : 0.06;
+            params.roughness = treatment === 'pvd-black' ? 0.14 : 0.06;
             break;
           case 'brushed':
             // Brossage : reflets étirés le long des lignes (direction = coordonnée u du tour).

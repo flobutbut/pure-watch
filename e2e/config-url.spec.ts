@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 import { linkPayload } from './link';
 import { openRow } from './hex';
 
+// About 35 s on a loaded machine (two loads and a panel): over the 30 s default.
+test.setTimeout(60_000);
+
 const link = (payload: object) =>
   `/#v1.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
 

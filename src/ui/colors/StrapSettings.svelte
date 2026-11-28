@@ -7,7 +7,11 @@
     type StrapLength,
   } from '../../core/config/strap';
   import { STRAP_LABELS } from './strap-settings';
-  import { i18n } from '../i18n.svelte';
+  import { i18n, t } from '../i18n.svelte';
+  import { METAL_SHADE_COLORS, type MetalShade } from '../../core/config/metals';
+
+  /** Bracelet métal : les teintes du nuancier qu'un bracelet porte (pas d'acier bleui). */
+  const STRAP_METALS: readonly MetalShade[] = ['steel', 'gold-yellow', 'gold-rose', 'black'];
   import RangeField from '../kit/RangeField.svelte';
   import ChoiceGroup from '../kit/ChoiceGroup.svelte';
   import SegmentedControl from '../kit/SegmentedControl.svelte';
@@ -62,12 +66,10 @@
     <ChoiceGroup
       label={m.metal}
       value={value.color}
-      options={[
-        { value: '#C9CED6', label: m.finishes.steel },
-        { value: '#D3AA54', label: m.finishes['gold-yellow'] },
-        { value: '#D7A08A', label: m.finishes['gold-rose'] },
-        { value: '#252A30', label: m.finishes.black },
-      ]}
+      options={STRAP_METALS.map((shade) => ({
+        value: METAL_SHADE_COLORS[shade],
+        label: t().settings.metals[shade],
+      }))}
       onchange={(color) => patch({ color: color as `#${string}` })}
     />
   {:else}

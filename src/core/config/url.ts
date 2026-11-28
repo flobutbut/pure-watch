@@ -39,6 +39,8 @@ const V1_DEFAULTS = {
   ...frozenDefaults,
   case: {
     ...frozenDefaults.case,
+    // Black PVD and patina became a treatment, separate from the finish (November 2026).
+    treatment: 'none',
     profile: 'curved',
     lugJoin: 'detached',
     construction: casePreset(40),
@@ -149,8 +151,6 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     brushed: 2,
     polished: 3,
     sandblasted: 4,
-    'pvd-black': 5,
-    patina: 6,
   }),
   i: field('case.caseback', id, { solid: 1, display: 2, engraved: 3 }),
   j: field('crown.style', id, { fluted: 1, onion: 2, pointed: 3, square: 4, pump: 5, guarded: 6 }),
@@ -354,6 +354,7 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
   be: field('dial.chapterRingColor', z.union([hex, z.literal('match')])),
   bf: field('details', detailsSchema),
   bk: field('dial.gloss', id, { matte: 1, satin: 2, gloss: 3 }),
+  bn: field('case.treatment', id, { none: 1, 'pvd-black': 2, patina: 3 }),
   bm: field('dial.indices.metal', z.enum(METAL_SHADES), {
     steel: 1,
     'gold-yellow': 2,

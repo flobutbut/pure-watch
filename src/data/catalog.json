@@ -385,13 +385,32 @@
           "i18n": {
             "name": "Sablé"
           }
+        }
+      ]
+    },
+    {
+      "id": "case-treatment",
+      "group": "case",
+      "kind": "enum",
+      "path": "case.treatment",
+      "previewContext": "none",
+      "looping": true,
+      "priority": "P1",
+      "variants": [
+        {
+          "id": "none",
+          "value": "none",
+          "preview": "case-finish/mixed.svg",
+          "i18n": {
+            "name": "Sans traitement"
+          }
         },
         {
           "id": "pvd-black",
           "value": "pvd-black",
           "preview": "case-finish/pvd-black.svg",
           "i18n": {
-            "name": "Noir (PVD)"
+            "name": "Noir PVD"
           }
         },
         {
@@ -402,7 +421,14 @@
             "name": "Patiné"
           }
         }
-      ]
+      ],
+      "visibleWhen": {
+        "path": "case.material",
+        "notIn": ["ceramic", "carbon"]
+      },
+      "i18n": {
+        "name": "Traitement du boîtier"
+      }
     },
     {
       "id": "crown",

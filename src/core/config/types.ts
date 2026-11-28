@@ -37,7 +37,10 @@ export interface CaseConfig {
   material: Open<
     'steel' | 'titanium' | 'bronze' | 'gold-yellow' | 'gold-rose' | 'ceramic' | 'brass' | 'carbon'
   >;
-  finish: Open<'mixed' | 'brushed' | 'polished' | 'sandblasted' | 'pvd-black' | 'patina'>;
+  /** État de surface du métal : il fait la différence entre grandes surfaces et chanfreins. */
+  finish: Open<'mixed' | 'brushed' | 'polished' | 'sandblasted'>;
+  /** Traitement qui change la teinte du métal : noir PVD ou patine. */
+  treatment: Open<'none' | 'pvd-black' | 'patina'>;
   caseback: Open<'solid' | 'display' | 'engraved'>;
 }
 

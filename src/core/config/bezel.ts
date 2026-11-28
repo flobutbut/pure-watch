@@ -42,7 +42,17 @@ export function bezelShape(config: WatchConfig): string {
 }
 export function bezelMetalConfig(config: WatchConfig): WatchConfig {
   const { finish } = bezelLayout(config);
-  return finish === 'case' ? config : { ...config, case: { ...config.case, finish } };
+  if (finish === 'case') return config;
+  // A bezel of its own is either black PVD over the mixed finish, or a bare metal finish.
+  return {
+    ...config,
+    case: {
+      ...config.case,
+      ...(finish === 'pvd-black'
+        ? { finish: 'mixed', treatment: 'pvd-black' }
+        : { finish, treatment: 'none' }),
+    },
+  };
 }
 const envelopes = new Map<string, number>();
 /** Largest centred bezel that stays on the case shoulder at every angle. */

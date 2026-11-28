@@ -268,8 +268,9 @@ de ses valeurs par défaut, en gardant la teinte de métal et le pigment déjà 
 **Toute teinte de métal vient du nuancier** : acier, or jaune, or rose, acier bleui, noir.
 L'acier et les ors sont ceux du boîtier ; une pièce ne redéfinit pas sa propre teinte d'acier
 ou d'or. La finition (poli, satiné) distingue les surfaces par la rugosité, pas par la teinte.
-Aiguilles, index appliqués et chiffres en métal s'y réfèrent, avec les mêmes noms
-(`settings.metals`) ; la boucle et le bracelet métal suivront.
+Aiguilles, index appliqués, chiffres en métal et bracelet métal s'y réfèrent, avec les mêmes
+noms (`settings.metals`). Le boîtier sépare sa **finition** (mixte, brossé, poli, sablé : la
+rugosité) de son **traitement** (noir PVD, patine : la teinte).
 
 ### Panneau de pièce : `PartSettings` et capacités
 

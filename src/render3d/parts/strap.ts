@@ -101,6 +101,7 @@ export function buildStrap(
     config.case.lugs,
     config.case.material,
     config.case.finish,
+    config.case.treatment,
     d.caseRadius,
     d.lugWidth,
     anchor,

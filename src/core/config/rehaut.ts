@@ -32,7 +32,10 @@ export function rehautColor(config: WatchConfig): string {
   const settings = rehautSettings(config);
   if (settings.finish === 'custom') return settings.color;
   if (settings.finish !== 'metal') return effectiveDialColor(config.dial);
-  if (!['ceramic', 'carbon'].includes(config.case.material) && config.case.finish === 'pvd-black')
+  if (
+    !['ceramic', 'carbon'].includes(config.case.material) &&
+    config.case.treatment === 'pvd-black'
+  )
     return '#1A1C20';
   const colors: Record<string, HexColor> = {
     steel: '#C9CED6',
