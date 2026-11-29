@@ -67,8 +67,10 @@
     </ChoiceCarousel>{:else}
     <section class="rehaut-section" aria-label={labels.scale}>
       <h3>{labels.scale}</h3>
-      {#if config.rehaut.profile === 'classic'}<p class="hint">{labels.hint}</p>{/if}
-      <ScaleSettings target="rehautScale" {config} {settingsRows} {onchange} />
+      <!-- The thin profile carries no graduations: nothing to set, only why. -->
+      {#if config.rehaut.profile === 'classic'}<p class="hint">{labels.hint}</p>{:else}
+        <ScaleSettings target="rehautScale" {config} {settingsRows} {onchange} />
+      {/if}
     </section>
   {/if}
 </div>
@@ -83,8 +85,7 @@
     display: grid;
     gap: 16px;
     min-width: 0;
-    padding-top: 18px;
-    border-top: 1px solid var(--control-line);
+    padding-top: 4px;
   }
   h3 {
     margin: 0;

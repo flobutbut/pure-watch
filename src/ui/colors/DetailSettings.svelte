@@ -88,8 +88,7 @@
     display: grid;
     gap: 17px;
     margin: 20px 0;
-    border-top: 1px solid var(--control-line);
-    padding-top: 18px;
+    padding-top: 4px;
     min-width: 0;
   }
   h3 {

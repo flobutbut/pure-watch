@@ -130,6 +130,18 @@ La **ligne de réglage** : la forme de tout réglage d'une pièce dans un pannea
   ligne referme la précédente, pour qu'un éditeur ne repousse pas les autres réglages loin
   sous la montre.
 
+#### Séparateurs
+
+**Un seul trait entre deux réglages, toujours sous la ligne.** Chaque ligne (`SettingRow`,
+`TextureRow`, `TextRow`, `RangeRow`) trace son trait en bas ; un `SettingGroup` trace le trait
+du haut de sa liste. Une section de dessin qui suit des lignes (graduations du réhaut,
+dimensions, impressions des sous-cadrans, réglages heure par heure) **ne trace pas de trait
+au-dessus d'elle** : le bas de la ligne précédente la sépare déjà, son titre suffit. Une ligne
+liée (`linked`) n'a pas de trait : elle forme un bloc avec la suivante.
+
+Un réglage sans objet disparaît au lieu d'être grisé : sur le profil fin du réhaut, qui ne
+porte pas de graduations, la section Graduations ne garde que la phrase qui dit pourquoi.
+
 #### Replier ou déplier
 
 **Un réglage ne se replie que s'il le faut.** Replier coûte un geste et sépare le réglage de

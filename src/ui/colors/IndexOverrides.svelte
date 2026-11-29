@@ -337,9 +337,8 @@
     padding: 8px;
   }
   .index-overrides {
-    border-top: 1px solid var(--control-line);
     margin: 20px 0;
-    padding-top: 18px;
+    padding-top: 4px;
   }
   summary {
     cursor: pointer;

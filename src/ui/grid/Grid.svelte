@@ -607,16 +607,10 @@
             type="button"
             tabindex={dRow === 0 ? 0 : -1}
             aria-label={row.id === 'case-size' ? t().grid.caseDimensions : t().grid.caseSettings}
+            title={row.id === 'case-size' ? t().grid.caseDimensions : t().grid.caseSettings}
             onclick={ondimensions}
           >
             {@render settingsIcon()}
-            <span>
-              {row.id === 'case-size'
-                ? t().grid.dimensions
-                : i18n.locale === 'fr'
-                  ? 'Paramètres'
-                  : 'Settings'}
-            </span>
           </button>
         {/if}
         {#if target}
@@ -664,37 +658,6 @@
               {:else}
                 <span class="color-dot" style:background={targetColor(config, target)}></span>
               {/if}
-              <span>
-                {[
-                  'chapterRing',
-                  'rehautScale',
-                  'rehaut',
-                  'markers',
-                  'numerals',
-                  'indices',
-                  'hands',
-                  'bezel',
-                  'lugs',
-                  'powerReserve',
-                  'subdials',
-                  'date',
-                  'ring',
-                  'strap',
-                ].includes(target)
-                  ? t().grid.settings
-                  : t().grid.color}
-                {#if target !== 'rehaut' && target !== 'chapterRing' && target !== 'rehautScale' && target !== 'markers' && target !== 'strap' && target !== 'indices' && target !== 'bezel' && target !== 'lugs' && target !== 'powerReserve' && target !== 'subdials' && target !== 'date' && target !== 'ring'}<span
-                    class="color-value"
-                  >
-                    · {target === 'seconds' && config.hands.second.color === 'match'
-                      ? t().grid.handsMatch
-                      : target === 'numerals' && numeralLabel()
-                        ? numeralLabel()
-                        : target === 'numerals' && config.dial.indices.numeralColor === 'match'
-                          ? t().grid.ink
-                          : colorLabel(target)}
-                  </span>{/if}
-              </span>
             </button>
           {/if}
         {/if}
@@ -871,32 +834,27 @@
   .settings-icon circle {
     fill: currentColor;
   }
+  /* Réglages de la ligne : une icône ronde à droite de son nom, pas un libellé de plus. */
   .color-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    align-self: flex-start;
+    grid-column: 2;
+    grid-row: 1;
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
     border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-    border-radius: var(--radius-l);
+    border-radius: 50%;
     background: color-mix(in srgb, var(--veil) 80%, transparent);
     color: var(--ink);
-    padding: 5px 8px;
-    min-height: 32px;
-    max-width: 100%;
-    margin-top: 5px;
-    font: inherit;
-    font-size: var(--text-xs);
-    letter-spacing: 0;
     cursor: pointer;
+  }
+  .color-button:hover {
+    border-color: color-mix(in srgb, var(--ink) 40%, transparent);
   }
   .color-button:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 3px;
-  }
-  .color-button > span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .color-dot {
     width: 12px;
@@ -904,9 +862,6 @@
     flex-shrink: 0;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px #8885;
-  }
-  .color-value {
-    color: var(--ink-soft);
   }
   .natural {
     font-size: var(--text-xs);
@@ -1003,6 +958,23 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* Le nom et l'icône de réglage sur la première ligne, la variante dessous. */
+  .label {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto;
+    justify-content: start;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .label .label-name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .label .label-variant,
+  .label .natural {
+    grid-column: 1 / -1;
   }
 
   /* Variante choisie, sous le nom de la ligne : plus petite et plus discrète. */
