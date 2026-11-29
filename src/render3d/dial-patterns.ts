@@ -7,6 +7,10 @@ export const DIAL_PATTERN_FINISHES = [
   'guilloche-honeycomb',
   'guilloche-rice',
   'guilloche-fans',
+  'guilloche-checkerboard',
+  'guilloche-curved-rays',
+  'guilloche-barley',
+  'guilloche-scallops',
   'perlage',
   'clous-de-paris',
   'linen',
@@ -33,6 +37,10 @@ export const DIAL_PATTERN_SETTINGS: Record<
   'guilloche-honeycomb': { heightMm: 0.075, roughness: [0.28, 0.5], metalness: 0.7 },
   'guilloche-rice': { heightMm: 0.05, roughness: [0.27, 0.47], metalness: 0.72 },
   'guilloche-fans': { heightMm: 0.035, roughness: [0.24, 0.46], metalness: 0.74 },
+  'guilloche-checkerboard': { heightMm: 0.038, roughness: [0.24, 0.43], metalness: 0.76 },
+  'guilloche-curved-rays': { heightMm: 0.07, roughness: [0.21, 0.41], metalness: 0.76 },
+  'guilloche-barley': { heightMm: 0.065, roughness: [0.25, 0.46], metalness: 0.72 },
+  'guilloche-scallops': { heightMm: 0.063, roughness: [0.22, 0.43], metalness: 0.76 },
   perlage: { heightMm: 0.014, roughness: [0.28, 0.6], metalness: 0.82 },
   'clous-de-paris': { heightMm: 0.085, roughness: [0.25, 0.45], metalness: 0.7 },
   linen: { heightMm: 0.028, roughness: [0.6, 0.84], metalness: 0.18 },
@@ -86,6 +94,39 @@ function overlappingDisc(x: number, y: number, radius: number, pitchX: number, p
 export function dialPatternHeight(finish: DialPatternFinish, x: number, y: number): number {
   const r = Math.hypot(x, y);
   switch (finish) {
+    case 'guilloche-scallops': {
+      // Each ring bulges out halfway between spokes and joins its neighbour at the spoke.
+      const sector = 2 * fract((44 * Math.atan2(y, x)) / TAU + 0.5) - 1;
+      const arch = 0.5 * (1 - sector * sector);
+      const phase = fract(r / 0.7 - arch);
+      const ridge = smooth(0.05, 0.54, phase) * (1 - smooth(0.6, 0.93, phase));
+      return 0.5 + (0.82 * ridge - 0.41) * smooth(0.75, 2.8, r);
+    }
+    case 'guilloche-checkerboard': {
+      const u = x / 1.8;
+      const v = y / 1.8;
+      const localX = fract(u);
+      const localY = fract(v);
+      const across = (Math.floor(u) + Math.floor(v)) % 2 === 0 ? localX : localY;
+      const cut = (0.5 + 0.5 * Math.cos(TAU * 4 * across)) ** 3;
+      const edge = Math.min(localX, 1 - localX, localY, 1 - localY);
+      return 0.18 + smooth(0, 0.065, edge) * (0.7 - 0.55 * cut);
+    }
+    case 'guilloche-curved-rays': {
+      // Whole-number angular repetition closes the seam. Fade the cuts beneath the pivot.
+      const twist = 1.05 * (1 - Math.exp(-r / 11));
+      const phase = fract((42 * (Math.atan2(y, x) - twist)) / TAU);
+      const ridge = smooth(0.05, 0.7, phase) * (1 - smooth(0.77, 0.98, phase));
+      return 0.5 + (0.8 * ridge - 0.4) * smooth(0.9, 4, r);
+    }
+    case 'guilloche-barley': {
+      const column = Math.round(x / 0.81);
+      const offset = Math.abs(column % 2) * 0.875;
+      const across = (x - column * 0.81) / 0.37;
+      const along = (y - offset - Math.round((y - offset) / 1.75) * 1.75) / 0.86;
+      const profile = 1 - along * along - Math.abs(across);
+      return 0.08 + 0.86 * smooth(0, 1, profile);
+    }
     case 'guilloche-honeycomb': {
       const radius = 0.65;
       // Round axial coordinates onto the nearest pointy-top hexagonal cell.

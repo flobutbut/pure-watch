@@ -388,7 +388,10 @@ export function identitySections(
       const strap = strapSettings(config);
       const labels = STRAP_LABELS[locale];
       section.traits.push(
-        { label: labels.shape, value: labels.styles[strap.material]! },
+        {
+          label: strap.type === 'leather' ? labels.style : labels.shape,
+          value: labels.styles[strap.material]!,
+        },
         { label: labels.length, value: labels.sizes[strap.length ?? 'standard'] },
         { label: labels.taper, value: len(strap.taperMm ?? 4) },
         {

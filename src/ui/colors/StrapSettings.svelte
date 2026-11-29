@@ -102,7 +102,7 @@
     />
   </SettingGroup>
   <ChoiceGroup
-    label={m.shape}
+    label={value.type === 'leather' ? m.style : m.shape}
     value={value.material}
     options={STRAP_STYLES[value.type as StrapType].map((style) => ({
       value: style,

@@ -13,6 +13,7 @@ export const HAND_STYLES = [
   'art-deco',
   'skeleton',
   'cathedral',
+  'oblong',
   'mercedes',
 ] as const;
 export const DEFAULT_HAND: HandAdjustment = { style: 'match', length: 1, width: 1 };

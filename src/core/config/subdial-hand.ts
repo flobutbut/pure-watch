@@ -12,6 +12,7 @@ export const SUBDIAL_HAND_STYLES = [
   'teardrop',
   'ring-tail',
   'lightning',
+  'oblong',
   'none',
 ] as const;
 export type SubdialHandStyle = (typeof SUBDIAL_HAND_STYLES)[number];

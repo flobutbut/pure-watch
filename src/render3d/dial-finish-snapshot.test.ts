@@ -142,8 +142,8 @@ function configFor(surface: Surface, color: HexColor, details?: WatchDetails['di
   return config;
 }
 
-it('couvre les 26 aspects étudiés encore proposés', () => {
-  expect(Object.keys(STUDIED)).toHaveLength(26);
+it('couvre les 30 aspects proposés', () => {
+  expect(Object.keys(STUDIED)).toHaveLength(30);
 });
 
 it.each(Object.keys(STUDIED))('%s : matériau du cadran inchangé', (finish) => {

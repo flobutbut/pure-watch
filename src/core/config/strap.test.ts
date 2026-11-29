@@ -53,4 +53,11 @@ describe('bracelet', () => {
       taperMm: 4,
     });
   });
+  it('conserve le style daim dans le lien de partage d’un bracelet cuir', () => {
+    const config = defaultConfig();
+    config.strap.material = 'suede';
+    const { config: restored, notice } = decodeConfigHash(encodeConfigHash(config), catalog);
+    expect(notice).toBe('');
+    expect(strapSettings(restored)).toMatchObject({ type: 'leather', material: 'suede' });
+  });
 });

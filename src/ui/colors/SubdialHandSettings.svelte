@@ -14,6 +14,7 @@
   import { PART_SETTINGS } from './part-settings';
   import { DETAIL_SETTINGS } from './detail-settings';
   import { SUBDIAL_HAND_LABELS } from './subdial-hand-labels';
+  import { HAND_GLYPHS } from './hand-glyphs';
   import { i18n, t } from '../i18n.svelte';
   let {
     config,
@@ -68,6 +69,7 @@
     'ring-tail':
       'M-.7 7V-60H.7V7ZM0 5a5 5 0 1 0 0 10a5 5 0 1 0 0-10ZM0 7a3 3 0 1 1 0 6a3 3 0 1 1 0-6',
     lightning: 'M-1 12L-1-15L3-25L-2-37L1-60H2L0-37L5-25L1-14L1 12Z',
+    oblong: HAND_GLYPHS.oblong!,
     none: 'M-7-25H7V-23H-7Z',
   };
 </script>

@@ -96,6 +96,28 @@ describe('rendu du bracelet', () => {
       lib.dispose();
     },
   );
+  it('le daim applique une surface mate et fibreuse au brin en cuir', () => {
+    const lib = new MaterialLibrary();
+    const config = defaultConfig();
+    config.strap.material = 'suede';
+    const group = buildStrap(config, watchDimensions(config), lib);
+    const band = group.getObjectByName('strap-band') as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshPhysicalMaterial
+    >;
+    const face = band.material;
+    const smooth = lib.strap({ ...config.strap, material: 'smooth' });
+    expect(face.clearcoat).toBe(0);
+    expect(face.sheen).toBeGreaterThan(smooth.sheen);
+    for (const channel of ['map', 'normalMap', 'roughnessMap'] as const) {
+      expect(face[channel]).toBeInstanceOf(THREE.DataTexture);
+      expect(face[channel]).not.toBe(smooth[channel]);
+    }
+    group.traverse((child) => {
+      if (child instanceof THREE.Mesh) child.geometry.dispose();
+    });
+    lib.dispose();
+  });
   it('les perforations rallye traversent aussi la doublure', () => {
     const lib = new MaterialLibrary();
     const config = defaultConfig();

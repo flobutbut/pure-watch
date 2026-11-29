@@ -40,6 +40,18 @@ interface HandDesign {
 /** @param len longueur de l'aiguille, @param k échelle (rayon du cercle inscrit dans le cadran / 20 mm), @param s finesse (1 = heures) */
 type DesignFn = (len: number, k: number, s: number, thickness: number) => HandDesign;
 
+/** Two semicircular ends joined by parallel sides. */
+function oblongProfile(start: number, end: number, radius: number): Sample[] {
+  const cap = Array.from({ length: 13 }, (_, i): Sample => {
+    const angle = (i * Math.PI) / 24;
+    return [radius * (1 - Math.cos(angle)), radius * Math.sin(angle)];
+  });
+  return [
+    ...cap.map(([offset, width]): Sample => [start + offset, width]),
+    ...cap.reverse().map(([offset, width]): Sample => [end - offset, width]),
+  ];
+}
+
 const DESIGNS: Record<string, DesignFn> = {
   baton: (len, k, s) => ({
     samples: [
@@ -211,6 +223,7 @@ const DESIGNS: Record<string, DesignFn> = {
       ],
     ],
   }),
+  oblong: (len, k, s) => ({ samples: oblongProfile(-2 * k, len, 0.91 * k * s), ridge: 0 }),
 };
 
 function buildHand(
@@ -310,6 +323,9 @@ const SECONDS: Record<string, SecondFn> = {
     extruded(disc(0, -tail * 0.62, 0.6 * k), t),
   ],
   baton: (len, tail, k, t) => [beveledBaton(len, tail * 0.75, 0.17 * k, t)],
+  oblong: (len, tail, k, t) => [
+    beveledProfile(oblongProfile(-tail * 0.7, len, 0.3 * k), t, 0, true),
+  ],
   diamond: (len, tail, k, t) => [
     beveledProfile(
       [
@@ -609,7 +625,12 @@ function buildDetailedHand(
     const shape = design(length, k, slimness, thickness);
     blade = shape.cutouts
       ? piercedProfile(shape.samples, shape.cutouts, thickness)
-      : beveledProfile(shape.samples, thickness, shape.ridge, set === 'leaf' || set === 'spade');
+      : beveledProfile(
+          shape.samples,
+          thickness,
+          shape.ridge,
+          set === 'leaf' || set === 'spade' || set === 'oblong',
+        );
   }
   const hub = boss(radius, thickness + 0.06);
   const merged = mergeGeometries([blade, hub]);
@@ -632,7 +653,11 @@ function buildLuminousHand(
   radius: number,
 ) {
   const shape = design(length, k, slimness, thickness);
-  const holes = shape.cutouts ?? [bladeInsert(shape.samples, length)];
+  const holes = shape.cutouts ?? [
+    set === 'oblong'
+      ? oblongProfile(length * 0.19, length * 0.88, 0.48 * k * slimness)
+      : bladeInsert(shape.samples, length),
+  ];
   const plates =
     set === 'breguet'
       ? [

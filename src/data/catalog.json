@@ -1106,6 +1106,38 @@
           }
         },
         {
+          "id": "guilloche-checkerboard",
+          "value": "guilloche-checkerboard",
+          "preview": "dial-finish/guilloche-checkerboard.svg",
+          "i18n": {
+            "name": "Guilloché · damier strié"
+          }
+        },
+        {
+          "id": "guilloche-curved-rays",
+          "value": "guilloche-curved-rays",
+          "preview": "dial-finish/guilloche-curved-rays.svg",
+          "i18n": {
+            "name": "Guilloché · rayons courbes"
+          }
+        },
+        {
+          "id": "guilloche-barley",
+          "value": "guilloche-barley",
+          "preview": "dial-finish/guilloche-barley.svg",
+          "i18n": {
+            "name": "Guilloché · grain d’orge"
+          }
+        },
+        {
+          "id": "guilloche-scallops",
+          "value": "guilloche-scallops",
+          "preview": "dial-finish/guilloche-scallops.svg",
+          "i18n": {
+            "name": "Guilloché · festons rayonnants"
+          }
+        },
+        {
           "id": "grained",
           "value": "grained",
           "preview": "dial-finish/grained.svg",
@@ -1804,6 +1836,14 @@
           "i18n": {
             "name": "Cathédrale"
           }
+        },
+        {
+          "id": "oblong",
+          "value": "oblong",
+          "preview": "hands/oblong.svg",
+          "i18n": {
+            "name": "Oblongues"
+          }
         }
       ]
     },
@@ -1931,6 +1971,17 @@
           "preview": "seconds/lightning.svg",
           "i18n": {
             "name": "Éclair"
+          }
+        },
+        {
+          "id": "oblong",
+          "value": {
+            "style": "oblong",
+            "counterweight": false
+          },
+          "preview": "seconds/oblong.svg",
+          "i18n": {
+            "name": "Oblongue"
           }
         },
         {

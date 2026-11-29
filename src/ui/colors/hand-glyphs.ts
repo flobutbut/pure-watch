@@ -9,6 +9,7 @@ export const HAND_GLYPHS: Record<string, string> = {
   syringe: 'M-1.2 8V-7H-3.2V-48H-1V-56L0-62L1-56V-48H3.2V-7H1.2V8Z',
   spear: 'M-1 8L-1.3-29L-5-34L-4-40L0-62L4-40L5-34L1.3-29L1 8Z',
   pencil: 'M-2.5 8V-49L0-62L2.5-49V8Z',
+  oblong: 'M-4 6V-58A4 4 0 0 1 4-58V6A4 4 0 0 1-4 6Z',
   spade: 'M-1 8L-1.2-30C-1.2-34-6-39-5-47C-4-54-1-58 0-62C1-58 4-54 5-47C6-39 1.2-34 1.2-30L1 8Z',
   'art-deco': 'M-1 8V-6H-4V-17H-2.8V-32H-1.5V-52L0-62L1.5-52V-32H2.8V-17H4V-6H1V8Z',
   skeleton:

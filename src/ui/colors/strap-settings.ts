@@ -1,6 +1,7 @@
 export const STRAP_LABELS = {
   fr: {
     shape: 'Forme',
+    style: 'Style',
     length: 'Longueur',
     taper: 'Effilement',
     color: 'Couleur du bracelet',
@@ -29,6 +30,7 @@ export const STRAP_LABELS = {
       ribbed: 'Cannelé',
       rally: 'Rallye',
       grained: 'Grainé',
+      suede: 'Daim',
       woven: 'Tissé',
       striped: 'Rayé',
     } as Record<string, string>,
@@ -42,6 +44,7 @@ export const STRAP_LABELS = {
   },
   en: {
     shape: 'Shape',
+    style: 'Style',
     length: 'Length',
     taper: 'Taper',
     color: 'Strap colour',
@@ -70,6 +73,7 @@ export const STRAP_LABELS = {
       ribbed: 'Ribbed',
       rally: 'Rally',
       grained: 'Grained',
+      suede: 'Suede',
       woven: 'Woven',
       striped: 'Striped',
     } as Record<string, string>,

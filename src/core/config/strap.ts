@@ -6,7 +6,7 @@ export type StrapType = (typeof STRAP_TYPES)[number];
 export const STRAP_STYLES = {
   metal: ['three-link', 'five-link', 'mesh'],
   rubber: ['smooth', 'ribbed', 'rally'],
-  leather: ['grained', 'smooth', 'rally'],
+  leather: ['grained', 'smooth', 'suede', 'rally'],
   fabric: ['woven', 'ribbed', 'striped'],
 } as const;
 export const BUCKLE_FINISHES = ['case', 'steel', 'gold-yellow', 'gold-rose', 'black'] as const;
