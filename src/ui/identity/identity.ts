@@ -10,7 +10,8 @@ import { detailTraits } from './detail-traits';
 import { CASE_DRAWINGS, caseConstruction, isCasePreset } from '../../core/config/case-construction';
 import { STRAP_LABELS } from '../colors/strap-settings';
 import { strapSettings } from '../../core/config/strap';
-import { handColor, indexColor, INDEX_FINISHES } from '../../core/config/colors';
+import { handColor, indexAspect, indexColor } from '../../core/config/colors';
+import { indexAspectLabel } from '../colors/index-aspects';
 import { hasLume, lumeChoice, lumePigment } from '../../core/config/lume';
 import { dateComplication } from '../../core/config/date';
 import { chronograph } from '../../core/config/chronograph';
@@ -22,13 +23,14 @@ import { dialRing } from '../../core/config/dial-ring';
 import { subdialStyle } from '../../core/config/subdial-style';
 import { SUBDIAL_HAND_LABELS } from '../colors/subdial-hand-labels';
 import { indexHours, numeralHours, numeralSystem } from '../../core/config/numerals';
-import { metalTint, numeralMaterial } from '../../core/config/material';
+import { numeralMaterial } from '../../core/config/material';
 import {
   chapterRingColor,
   effectiveDialColor,
   hasIntrinsicColor,
   numeralColor,
 } from '../../core/config/dial';
+import { dialFinish } from '../../core/config/dial-finishes';
 import { getAtPath, matchesValue } from '../../core/config/path';
 import {
   effectiveRehautProfile,
@@ -106,9 +108,9 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
   const share = (value: number, of: 'size' | 'length' | 'width' | 'distance') =>
     Math.abs(value - 1) < 0.005 ? m.standard : m.share(Math.round(value * 100), of);
 
-  if (row.id === 'dial-finish' && !hasIntrinsicColor(config.dial.finish)) {
+  if (row.id === 'dial-texture' && !hasIntrinsicColor(config.dial)) {
     const color = effectiveDialColor(config.dial);
-    if (PAINTED_DIALS.has(config.dial.finish)) return [painted(m.dialColor, color)];
+    if (PAINTED_DIALS.has(dialFinish(config.dial))) return [painted(m.dialColor, color)];
     // Sunburst, guilloché, fumé… : the tone comes from a galvanic or PVD process, not a paint.
     return [{ label: m.dialColor, value: tintName(color), swatch: color, reference: m.sample }];
   }
@@ -121,7 +123,7 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
     ];
   }
   if (row.id === 'hands') {
-    if (config.hands.finish === 'lacquer')
+    if (config.hands.material === 'lacquer')
       return [
         {
           ...painted(m.handsMaterial, config.hands.color),
@@ -131,7 +133,7 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
     return [
       {
         label: m.handsMaterial,
-        value: all.handFinish[config.hands.finish] ?? config.hands.finish,
+        value: all.settings.metals[config.hands.metal],
         swatch: handColor(config),
         metal: true,
       },
@@ -145,7 +147,7 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
         label: m.secondsColor,
         value: m.matchHands,
         swatch: handColor(config),
-        metal: config.hands.finish !== 'lacquer',
+        metal: config.hands.material !== 'lacquer',
       },
     ];
   }
@@ -182,14 +184,12 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
   }
   if (row.id === 'indices' && config.dial.indices.style !== 'none') {
     const { indexLength, indexWidth, indexRadius } = config.dial.indices;
-    const finish =
-      INDEX_FINISHES.find((item) => item.id === config.dial.indices.finish)?.name ?? 'polished';
     return [
       {
         label: all.lume.indexFinish,
-        value: finish === 'printed' ? all.lume.printed : (all.handFinish[finish] ?? finish),
+        value: indexAspectLabel(indexAspect(config.dial.indices), locale),
         swatch: indexColor(config),
-        metal: !['printed', 'lacquer'].includes(finish),
+        metal: config.dial.indices.material === 'metal',
       },
       { label: m.indexLength, value: share(indexLength, 'length') },
       { label: m.indexWidth, value: share(indexWidth, 'width') },
@@ -202,19 +202,19 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
   if (ring) {
     const c = all.colors;
     const appearance = ringAppearance(config);
-    const finish = config.details?.ring?.finish;
+    const texture = config.details?.ring?.texture;
     const finishName =
-      finish === 'azure'
+      texture === 'azure'
         ? c.azureFinish
-        : finish && finish !== 'original'
-          ? (DIAL_FINISH_NAMES[locale](finish) ?? finish)
+        : texture
+          ? (DIAL_TEXTURE_NAMES[locale](texture) ?? texture)
           : null;
     return [
       { label: c.ringRelief, value: ring.relief === 'raised' ? c.ringRaised : c.ringFlat },
       { label: c.ringInner, value: c.ringOfRadius(Math.round(ring.inner * 100)) },
       { label: c.ringOuter, value: c.ringOfRadius(Math.round(ring.outer * 100)) },
       ...(finishName ? [{ label: c.ringFinish, value: finishName }] : []),
-      ...(hasIntrinsicColor(appearance.config.dial.finish)
+      ...(hasIntrinsicColor(appearance.config.dial)
         ? []
         : [painted(c.ringColor, appearance.color)]),
     ];
@@ -222,16 +222,16 @@ function colorTraits(row: RowDef, config: WatchConfig, locale: Locale): Trait[] 
   return [];
 }
 
-/** Nom d'une finition de cadran, dans la langue de la fiche. */
-const DIAL_FINISH_NAMES: Record<Locale, (finish: string) => string | undefined> = {
-  fr: (finish) =>
-    rawCatalog.rows.find((r) => r.id === 'dial-finish')?.variants.find((v) => v.value === finish)
+/** Nom d'une texture de cadran, dans la langue de la fiche. */
+const DIAL_TEXTURE_NAMES: Record<Locale, (texture: string) => string | undefined> = {
+  fr: (texture) =>
+    rawCatalog.rows.find((r) => r.id === 'dial-texture')?.variants.find((v) => v.value === texture)
       ?.i18n.name,
-  en: (finish) => {
+  en: (texture) => {
     const variant = rawCatalog.rows
-      .find((r) => r.id === 'dial-finish')
-      ?.variants.find((v) => v.value === finish);
-    return variant ? CATALOG_EN['dial-finish']?.variants?.[variant.id] : undefined;
+      .find((r) => r.id === 'dial-texture')
+      ?.variants.find((v) => v.value === texture);
+    return variant ? CATALOG_EN['dial-texture']?.variants?.[variant.id] : undefined;
   },
 };
 
@@ -369,19 +369,19 @@ export function identitySections(
               : labels.color,
           value: hand.color === 'match' ? m.colors.matchHands : hand.color,
           swatch: hand.color === 'match' ? handColor(config) : hand.color,
-          metal: hand.color === 'match' && config.hands.finish !== 'lacquer',
+          metal: hand.color === 'match' && config.hands.material !== 'lacquer',
         });
     }
     const mini = row.id === 'power-reserve' ? reserveAppearance(config) : subdialAppearance(config);
     if (styleId && mini.customFinish) {
-      const finish = mini.config.dial.finish;
+      const texture = mini.config.dial.texture;
       section.traits.push({
         label: row.id === 'power-reserve' ? m.colors.reserveFinish : m.colors.subdialFinish,
         value:
-          finish === 'azure'
+          texture === 'azure'
             ? m.colors.azureFinish
-            : (rows.find((r) => r.id === 'dial-finish')?.variants.find((v) => v.value === finish)
-                ?.i18n.name ?? finish),
+            : (rows.find((r) => r.id === 'dial-texture')?.variants.find((v) => v.value === texture)
+                ?.i18n.name ?? texture),
       });
     }
     if (row.id === 'strap') {
@@ -512,7 +512,13 @@ export function identitySections(
     }
     if (row.id === 'bezel') {
       const b = bezelLayout(config);
-      if (b.shape !== 'case' || b.width !== 1 || b.height !== 1 || b.finish !== 'case') {
+      if (
+        b.shape !== 'case' ||
+        b.width !== 1 ||
+        b.height !== 1 ||
+        b.finish !== 'case' ||
+        b.treatment !== 'case'
+      ) {
         const d = watchDimensions(config);
         section.traits.push(
           {
@@ -525,6 +531,10 @@ export function identitySections(
             value: `${Math.round(b.height * 100)} %`,
           },
           { label: settings.bezelFinish, value: settings.finishes[b.finish] ?? b.finish },
+          {
+            label: settings.bezelTreatment,
+            value: settings.treatments[b.treatment] ?? b.treatment,
+          },
         );
       }
     }
@@ -575,7 +585,7 @@ function numeralMaterialTraits<T>(
     return [
       {
         label,
-        value: `${all.handFinish[metalTint(material.metal).label]} · ${all.material.effects[material.effect]}`,
+        value: `${all.settings.metals[material.metal]} · ${all.material.effects[material.effect]}`,
         swatch: material.color,
         metal: true,
       },

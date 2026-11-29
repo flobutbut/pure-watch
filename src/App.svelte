@@ -39,7 +39,7 @@
   import { settingsForRow } from './ui/grid/row-settings';
   import { browsesFrom, commandFromKey, pointerControl } from './ui/grid/keyboard';
   import { generationPrompt } from './ui/identity/prompt';
-  import { ambienceFor, NIGHT_AMBIENCE } from './ui/ambience';
+  import { dialAmbience, NIGHT_AMBIENCE } from './ui/ambience';
   import { bootStage, bootTheme } from './ui/boot';
   import { localizeCatalog } from './core/i18n/catalog-en';
   import { i18n, t } from './ui/i18n.svelte';
@@ -140,13 +140,7 @@
         colorTarget === 'markers'),
   );
   const ambience = $derived(
-    nightPreview ? NIGHT_AMBIENCE : ambienceFor((previewConfig ?? config).dial),
-  );
-  const dialFinishes = $derived(
-    (named.rows.find((row) => row.id === 'dial-finish')?.variants ?? []).map((variant) => ({
-      value: String(variant.value),
-      label: variant.i18n.name,
-    })),
+    nightPreview ? NIGHT_AMBIENCE : dialAmbience((previewConfig ?? config).dial),
   );
   const colorPresets = $derived([
     // Chiffres et minuterie : blanc et noir d'impression, puis les accents de la trotteuse.
@@ -594,7 +588,6 @@
         target={colorTarget}
         {config}
         presets={colorPresets}
-        finishes={dialFinishes}
         {settingsRows}
         {night}
         onnight={() => (night = !night)}
@@ -636,7 +629,6 @@
           {target}
           {config}
           presets={colorPresets}
-          finishes={dialFinishes}
           {settingsRows}
           {night}
           companion

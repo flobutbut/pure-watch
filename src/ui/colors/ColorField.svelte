@@ -5,12 +5,12 @@
 
 <script lang="ts" generics="T extends string">
   /**
-   * Réglage de couleur du design system (documentation/design-system.md), le même partout :
-   * 1. un libellé ;
-   * 2. une commande segmentée des modes (« Automatique », « Encre du cadran »… puis
+   * Éditeur d'une ligne de teinte (`TintRow`, documentation/design-system.md), qui porte le
+   * libellé :
+   * 1. une commande segmentée des sources (« Automatique », « Encre du cadran »… puis
    *    « Couleur libre ») ;
-   * 3. en couleur libre seulement : les couleurs de la montre à reprendre, puis `ColorPicker`.
-   * Sans `modes`, le réglage se réduit au sélecteur (couleur toujours libre).
+   * 2. en couleur libre seulement : les couleurs de la montre à reprendre, puis `ColorPicker`.
+   * Sans `modes`, l'éditeur se réduit au sélecteur (couleur toujours libre).
    */
   import { normalizeHex } from '../../core/config/colors';
   import type { HexColor } from '../../core/config/types';
@@ -48,7 +48,6 @@
 </script>
 
 <section class="color-field" aria-label={name}>
-  {#if label}<p class="section-label">{label}</p>{/if}
   {#if modes && mode !== undefined && onmode}
     <SegmentedControl label={name} value={mode} options={modes} onchange={onmode} />
   {/if}
@@ -71,9 +70,6 @@
     display: grid;
     gap: 12px;
     min-width: 0;
-  }
-  .color-field .section-label {
-    margin: 0;
   }
   .matches {
     display: flex;

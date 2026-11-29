@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { linkPayload } from './link';
+import { openRow } from './hex';
 test.setTimeout(120_000);
 async function strapRow(page: Page) {
   const grid = page.getByRole('grid');
@@ -24,7 +25,7 @@ test('matières, réglages, restauration et partage du bracelet', async ({ page 
   );
   await page.getByRole('button', { name: 'Rallye', exact: true }).click();
   await page.getByRole('button', { name: 'Long · 85 / 125 mm', exact: true }).click();
-  await page.getByRole('radio', { name: 'Personnalisée', exact: true }).click();
+  await openRow(page, 'Teinte de la boucle');
   await page.getByRole('button', { name: 'Or rose', exact: true }).click();
   await page.getByRole('button', { name: 'Fermer les couleurs', exact: true }).click();
   expect(linkPayload(page.url())).toMatchObject({ Q: 'rally', bg: 'long', bi: 'gold-rose' });
@@ -37,6 +38,7 @@ test('matières, réglages, restauration et partage du bracelet', async ({ page 
     'aria-pressed',
     'true',
   );
+  await openRow(page, 'Teinte de la boucle');
   await expect(page.getByRole('button', { name: 'Or rose', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',

@@ -1,7 +1,7 @@
 import type { ColorTarget } from '../../core/config/colors';
+import { hasIntrinsicColor } from '../../core/config/dial';
 import { dateComplication } from '../../core/config/date';
 import { dialRing } from '../../core/config/dial-ring';
-import { hasIntrinsicColor } from '../../core/config/dial';
 import type { WatchConfig } from '../../core/config/types';
 
 /** The colour or settings panel a row's label offers, when its part is shown. */
@@ -15,7 +15,11 @@ export function colorForRow(id: string, config: WatchConfig): ColorTarget | null
       return null;
     case 'bezel':
       return 'bezel';
-    case 'dial-finish':
+    // One entry to the dial panel, on the texture row. The material row only shows that a
+    // natural material (mother-of-pearl, oil) sets its own tint: the texture row is hidden then.
+    case 'dial-material':
+      return hasIntrinsicColor(config.dial) ? 'dial' : null;
+    case 'dial-texture':
       return 'dial';
     case 'hands':
       return 'hands';
@@ -54,12 +58,9 @@ export function colorForRow(id: string, config: WatchConfig): ColorTarget | null
 
 /**
  * The settings panel the preview shows beside the watch for a row: its colour or settings
- * panel, the case dimensions, or none (a dial whose material has its own colour has none).
+ * panel, or the case dimensions.
  */
 export function settingsForRow(id: string, config: WatchConfig): ColorTarget | 'dimensions' | null {
   if (['case-size', 'case-shape'].includes(id)) return 'dimensions';
-  const target = colorForRow(id, config);
-  if (target === 'dial' && hasIntrinsicColor(config.dial.finish)) return null;
-
-  return target;
+  return colorForRow(id, config);
 }

@@ -27,13 +27,10 @@ const AT = {
   '12h': 'At 12 o’clock',
 };
 
-export const DIAL_FINISH_NAMES = {
-  matte: 'Matte',
+export const DIAL_TEXTURE_NAMES = {
+  plain: 'Plain',
   sunburst: 'Sunburst',
   grained: 'Grained',
-  lacquer: 'Lacquered',
-  'iridescent-pearl': 'Mother-of-pearl',
-  'iridescent-oil': 'Oil slick',
   guilloche: 'Guilloché',
   'guilloche-woven-3': 'Guilloché · three-strand weave',
   'guilloche-chevron': 'Guilloché · chevron',
@@ -82,9 +79,11 @@ export const CATALOG_EN: Record<string, RowNames> = {
       brushed: 'Brushed',
       polished: 'Polished',
       sandblasted: 'Sandblasted',
-      'pvd-black': 'Black (PVD)',
-      patina: 'Patinated',
     },
+  },
+  'case-treatment': {
+    name: 'Case treatment',
+    variants: { none: 'No treatment', 'pvd-black': 'Black (PVD)', patina: 'Patinated' },
   },
   crown: {
     name: 'Crown',
@@ -161,7 +160,11 @@ export const CATALOG_EN: Record<string, RowNames> = {
     name: 'Dial opening',
     variants: { compact: 'Compact', balanced: 'Balanced', open: 'Open' },
   },
-  'dial-finish': { name: 'Dial finish', variants: DIAL_FINISH_NAMES },
+  'dial-material': {
+    name: 'Dial material',
+    variants: { metal: 'Coloured metal', 'mother-of-pearl': 'Mother-of-pearl', oil: 'Oil slick' },
+  },
+  'dial-texture': { name: 'Dial texture', variants: DIAL_TEXTURE_NAMES },
   'dial-color': {
     name: 'Dial color',
     variants: {

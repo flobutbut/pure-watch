@@ -6,7 +6,13 @@
     type WatchDetails,
     type IndexOverride,
   } from '../../core/config/details';
-  import { INDEX_FINISHES } from '../../core/config/colors';
+  import {
+    INDEX_ASPECTS,
+    aspectSurface,
+    indexAspect,
+    type IndexAspect,
+  } from '../../core/config/colors';
+  import { indexAspectLabel } from './index-aspects';
   import {
     hourMarkerAt,
     isDoubleIndex,
@@ -18,7 +24,8 @@
   import { i18n } from '../i18n.svelte';
   import { DETAIL_SETTINGS } from './detail-settings';
   import DetailRange from './DetailRange.svelte';
-  import ColorField from './ColorField.svelte';
+  import TintRow from './TintRow.svelte';
+  import SettingGroup from '../kit/SettingGroup.svelte';
   import SegmentedControl from '../kit/SegmentedControl.svelte';
   import ChoiceGroup from '../kit/ChoiceGroup.svelte';
   let {
@@ -182,23 +189,34 @@
         />
         <ChoiceGroup
           label={m.finish}
-          value={current.finish ?? 'inherit'}
+          value={current.material
+            ? indexAspect({ material: current.material, metal: current.metal ?? 'steel' })
+            : 'inherit'}
           options={[
             { value: 'inherit', label: m.inherit },
-            ...INDEX_FINISHES.map((f) => ({ value: f.id, label: m.finishes[f.id] ?? f.id })),
+            ...INDEX_ASPECTS.map((aspect) => ({
+              value: aspect,
+              label: indexAspectLabel(aspect, i18n.locale),
+            })),
           ]}
-          onchange={(finish) =>
-            patch({
-              finish: finish === 'inherit' ? undefined : (finish as IndexOverride['finish']),
-            })}
+          onchange={(aspect) =>
+            patch(
+              aspect === 'inherit'
+                ? { material: undefined, metal: undefined }
+                : { metal: undefined, ...aspectSurface(aspect as IndexAspect) },
+            )}
         />
-        {#if ['applied-lacquer', 'printed'].includes(indices.finish)}<ColorField
-            {oncommit}
-            {presets}
-            label={m.color}
-            value={indices.color}
-            onchange={(color) => patch({ color })}
-          />{/if}
+        {#if indices.material !== 'metal'}
+          <SettingGroup>
+            <TintRow
+              label={m.color}
+              value={indices.color}
+              {presets}
+              onchange={(color) => patch({ color })}
+              {oncommit}
+            />
+          </SettingGroup>
+        {/if}
         <DetailRange
           label={m.length}
           value={indices.indexLength}
@@ -319,9 +337,8 @@
     padding: 8px;
   }
   .index-overrides {
-    border-top: 1px solid var(--control-line);
     margin: 20px 0;
-    padding-top: 18px;
+    padding-top: 4px;
   }
   summary {
     cursor: pointer;

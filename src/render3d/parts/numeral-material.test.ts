@@ -60,7 +60,7 @@ describe('matière des chiffres', () => {
   });
 
   it('sort les chiffres en métal de l’impression et les pose en métal poli ou brossé', async () => {
-    const polished = await dial({ kind: 'metal', metal: 'gold' });
+    const polished = await dial({ kind: 'metal', metal: 'gold-yellow' });
     expect(polished.layers).toHaveLength(1);
     expect(polished.printed.length).toBeGreaterThan(0);
     expect(polished.printed.every((count) => count === 0)).toBe(true);

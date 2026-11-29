@@ -8,6 +8,10 @@
 
 import type { WatchDetails } from './details';
 import type { CaseConstruction } from './case-construction';
+import type { DialGloss, DialMaterial, DialTexture } from './dial-finishes';
+import type { MetalShade } from './metals';
+
+export type IndexMaterial = 'metal' | 'lacquer' | 'print';
 
 type Open<T extends string> = T | (string & {});
 
@@ -33,7 +37,10 @@ export interface CaseConfig {
   material: Open<
     'steel' | 'titanium' | 'bronze' | 'gold-yellow' | 'gold-rose' | 'ceramic' | 'brass' | 'carbon'
   >;
-  finish: Open<'mixed' | 'brushed' | 'polished' | 'sandblasted' | 'pvd-black' | 'patina'>;
+  /** État de surface du métal : il fait la différence entre grandes surfaces et chanfreins. */
+  finish: Open<'mixed' | 'brushed' | 'polished' | 'sandblasted'>;
+  /** Traitement qui change la teinte du métal : noir PVD ou patine. */
+  treatment: Open<'none' | 'pvd-black' | 'patina'>;
   caseback: Open<'solid' | 'display' | 'engraved'>;
 }
 
@@ -50,6 +57,8 @@ export interface BezelConfig {
   width: number;
   height: number;
   finish: string;
+  /** Teinte de la lunette : comme le boîtier, sans traitement, ou noir PVD. */
+  treatment?: string;
   /** Clockwise position of the bezel's zero marker, in degrees. */
   angleDeg: number;
   type: Open<
@@ -86,36 +95,12 @@ export interface RehautConfig {
 export interface DialConfig {
   size: Open<'compact' | 'balanced' | 'open'>;
   shape: Open<'round' | 'cushion' | 'tonneau' | 'octagon' | 'square' | 'rectangle'>;
-  material: Open<'metal' | 'enamel' | 'mother-of-pearl' | 'stone' | 'meteorite' | 'wood' | 'straw'>;
-  finish: Open<
-    | 'matte'
-    | 'sunburst'
-    | 'grained'
-    | 'guilloche'
-    | 'guilloche-woven-3'
-    | 'guilloche-chevron'
-    | 'guilloche-spiral-diamonds'
-    | 'guilloche-honeycomb'
-    | 'guilloche-rice'
-    | 'guilloche-fans'
-    | 'perlage'
-    | 'enamel'
-    | 'iridescent-pearl'
-    | 'iridescent-oil'
-    | 'lacquer'
-    | 'fume' // Read-only legacy value; normalized to sunburst plus the fumé effect.
-    | 'clous-de-paris'
-    | 'linen'
-    | 'azure'
-    | 'concentric'
-    | 'vertical-brushed'
-    | 'hammered'
-    | 'leather'
-    | 'circular-brushed'
-    | 'tapisserie'
-    | 'waves'
-    | 'scales'
-  >;
+  /** Métal coloré, ou matière à teinte propre (nacre, huile). */
+  material: DialMaterial;
+  /** Motif ou grain de la surface (`DIAL_TEXTURE_IDS`). */
+  texture: Open<DialTexture>;
+  /** Mat, satiné ou brillant ; sur l'uni, brillant est le laqué. */
+  gloss: DialGloss;
   color: HexColor;
   pattern: string | null;
   chapterRing: Open<'none' | 'railroad' | 'dots' | 'ticks' | 'five-minute'>;
@@ -134,7 +119,9 @@ export interface DialConfig {
       | 'mixed-batons'
       | 'none'
     >;
-    finish: string;
+    /** Métal appliqué (teinte du nuancier), laque appliquée, ou impression. */
+    material: IndexMaterial;
+    metal: MetalShade;
     lume: string | null;
     color: HexColor;
     lumeColor: HexColor;
@@ -187,7 +174,14 @@ export interface DialConfig {
      */
     numeralRadius: number;
   };
-  text: { brand: string; line2: string; position: ClockPosition };
+  text: {
+    brand: string;
+    line2: string;
+    position: ClockPosition;
+    /** Polices de la marque et de la seconde ligne (`FONTS`) ; absentes, le dessin d'origine. */
+    brandFont?: string;
+    line2Font?: string;
+  };
 }
 
 export interface HandAdjustment {
@@ -199,8 +193,10 @@ export interface HandsConfig {
   hour: HandAdjustment;
   minute: HandAdjustment;
   set: string;
-  finish: string;
-  /** Couleur conservée pour la finition laquée, indépendamment des métaux. */
+  /** Métal, dans une teinte du nuancier, ou laque, dans une couleur libre. */
+  material: 'metal' | 'lacquer';
+  metal: MetalShade;
+  /** Couleur de la laque, conservée quand les aiguilles sont en métal. */
   color: HexColor;
   lume: string | null;
   lumeColor: HexColor;

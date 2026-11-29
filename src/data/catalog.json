@@ -385,13 +385,32 @@
           "i18n": {
             "name": "Sablé"
           }
+        }
+      ]
+    },
+    {
+      "id": "case-treatment",
+      "group": "case",
+      "kind": "enum",
+      "path": "case.treatment",
+      "previewContext": "none",
+      "looping": true,
+      "priority": "P1",
+      "variants": [
+        {
+          "id": "none",
+          "value": "none",
+          "preview": "case-finish/mixed.svg",
+          "i18n": {
+            "name": "Sans traitement"
+          }
         },
         {
           "id": "pvd-black",
           "value": "pvd-black",
           "preview": "case-finish/pvd-black.svg",
           "i18n": {
-            "name": "Noir (PVD)"
+            "name": "Noir PVD"
           }
         },
         {
@@ -402,7 +421,14 @@
             "name": "Patiné"
           }
         }
-      ]
+      ],
+      "visibleWhen": {
+        "path": "case.material",
+        "notIn": ["ceramic", "carbon"]
+      },
+      "i18n": {
+        "name": "Traitement du boîtier"
+      }
     },
     {
       "id": "crown",
@@ -934,23 +960,61 @@
       ]
     },
     {
-      "id": "dial-finish",
+      "id": "dial-material",
       "group": "face",
       "kind": "enum",
-      "path": "dial.finish",
+      "path": "dial.material",
+      "previewContext": "none",
+      "looping": true,
+      "priority": "P1",
+      "variants": [
+        {
+          "id": "metal",
+          "value": "metal",
+          "preview": "dial-finish/matte.svg",
+          "i18n": {
+            "name": "Métal coloré"
+          }
+        },
+        {
+          "id": "mother-of-pearl",
+          "value": "mother-of-pearl",
+          "preview": "dial-finish/iridescent-pearl.svg",
+          "i18n": {
+            "name": "Nacre"
+          }
+        },
+        {
+          "id": "oil",
+          "value": "oil",
+          "preview": "dial-finish/iridescent-oil.svg",
+          "i18n": {
+            "name": "Huile"
+          }
+        }
+      ],
+      "i18n": {
+        "name": "Matière du cadran"
+      }
+    },
+    {
+      "id": "dial-texture",
+      "group": "face",
+      "kind": "enum",
+      "path": "dial.texture",
       "previewContext": "none",
       "looping": true,
       "priority": "P0",
       "i18n": {
-        "name": "Finition du cadran"
+        "name": "Texture du cadran"
       },
       "variants": [
         {
-          "id": "matte",
-          "value": "matte",
+          "id": "plain",
+          "value": "plain",
           "preview": "dial-finish/matte.svg",
           "i18n": {
-            "name": "Mat"
+            "name": "Uni"
           }
         },
         {
@@ -962,35 +1026,27 @@
           }
         },
         {
-          "id": "grained",
-          "value": "grained",
-          "preview": "dial-finish/grained.svg",
+          "id": "concentric",
+          "value": "concentric",
+          "preview": "dial-finish/concentric.svg",
           "i18n": {
-            "name": "Grainé"
+            "name": "Cerclé"
           }
         },
         {
-          "id": "lacquer",
-          "value": "lacquer",
-          "preview": "dial-finish/lacquer.svg",
+          "id": "vertical-brushed",
+          "value": "vertical-brushed",
+          "preview": "dial-finish/vertical-brushed.svg",
           "i18n": {
-            "name": "Laqué"
+            "name": "Brossé vertical"
           }
         },
         {
-          "id": "iridescent-pearl",
-          "value": "iridescent-pearl",
-          "preview": "dial-finish/iridescent-pearl.svg",
+          "id": "circular-brushed",
+          "value": "circular-brushed",
+          "preview": "dial-finish/circular-brushed.svg",
           "i18n": {
-            "name": "Nacré"
-          }
-        },
-        {
-          "id": "iridescent-oil",
-          "value": "iridescent-oil",
-          "preview": "dial-finish/iridescent-oil.svg",
-          "i18n": {
-            "name": "Huile"
+            "name": "Brossé circulaire"
           }
         },
         {
@@ -1050,6 +1106,14 @@
           }
         },
         {
+          "id": "grained",
+          "value": "grained",
+          "preview": "dial-finish/grained.svg",
+          "i18n": {
+            "name": "Grainé"
+          }
+        },
+        {
           "id": "perlage",
           "value": "perlage",
           "preview": "dial-finish/perlage.svg",
@@ -1063,54 +1127,6 @@
           "preview": "dial-finish/clous-de-paris.svg",
           "i18n": {
             "name": "Clous de Paris"
-          }
-        },
-        {
-          "id": "linen",
-          "value": "linen",
-          "preview": "dial-finish/linen.svg",
-          "i18n": {
-            "name": "Lin"
-          }
-        },
-        {
-          "id": "concentric",
-          "value": "concentric",
-          "preview": "dial-finish/concentric.svg",
-          "i18n": {
-            "name": "Cerclé"
-          }
-        },
-        {
-          "id": "vertical-brushed",
-          "value": "vertical-brushed",
-          "preview": "dial-finish/vertical-brushed.svg",
-          "i18n": {
-            "name": "Brossé vertical"
-          }
-        },
-        {
-          "id": "hammered",
-          "value": "hammered",
-          "preview": "dial-finish/hammered.svg",
-          "i18n": {
-            "name": "Martelé"
-          }
-        },
-        {
-          "id": "leather",
-          "value": "leather",
-          "preview": "dial-finish/leather.svg",
-          "i18n": {
-            "name": "Effet cuir"
-          }
-        },
-        {
-          "id": "circular-brushed",
-          "value": "circular-brushed",
-          "preview": "dial-finish/circular-brushed.svg",
-          "i18n": {
-            "name": "Brossé circulaire"
           }
         },
         {
@@ -1138,14 +1154,42 @@
           }
         },
         {
+          "id": "hammered",
+          "value": "hammered",
+          "preview": "dial-finish/hammered.svg",
+          "i18n": {
+            "name": "Martelé"
+          }
+        },
+        {
           "id": "topographic",
           "value": "topographic",
           "preview": "dial-finish/topographic.svg",
           "i18n": {
             "name": "Topographique"
           }
+        },
+        {
+          "id": "linen",
+          "value": "linen",
+          "preview": "dial-finish/linen.svg",
+          "i18n": {
+            "name": "Lin"
+          }
+        },
+        {
+          "id": "leather",
+          "value": "leather",
+          "preview": "dial-finish/leather.svg",
+          "i18n": {
+            "name": "Effet cuir"
+          }
         }
-      ]
+      ],
+      "visibleWhen": {
+        "path": "dial.material",
+        "equals": "metal"
+      }
     },
     {
       "id": "dial-color",
@@ -1249,8 +1293,8 @@
         }
       ],
       "visibleWhen": {
-        "path": "dial.finish",
-        "notIn": ["iridescent-pearl", "iridescent-oil"]
+        "path": "dial.material",
+        "equals": "metal"
       }
     },
     {

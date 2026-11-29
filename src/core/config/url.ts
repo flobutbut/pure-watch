@@ -10,12 +10,12 @@ import { withoutSeconds } from './seconds';
 import { normalizeNumerals } from './numerals';
 import { DEFAULT_LUME, normalizeLume, lumePigment } from './lume';
 import { HAND_STYLES } from './hands';
-import { BEZEL_SHAPES, BEZEL_FINISHES } from './bezel';
+import { BEZEL_SHAPES, BEZEL_FINISHES, BEZEL_TREATMENTS } from './bezel';
 import { LUG_JOINS } from './lugs';
 import { caseConstruction, casePreset, type CaseConstruction } from './case-construction';
 import { detailsSchema, cleanDetails } from './details';
-import { normalizeDialFinish } from './dial';
-import { DIAL_FINISH_IDS } from './dial-finishes';
+import { DIAL_TEXTURE_IDS } from './dial-finishes';
+import { METAL_SHADES } from './metals';
 import { V1_PREFIX, V2_PREFIX, decodeLinkPayload, encodeLinkPayload } from './link-codec';
 
 // Wire defaults and identifiers are immutable for v1; link format 2 reuses them as they are.
@@ -23,10 +23,24 @@ import { V1_PREFIX, V2_PREFIX, decodeLinkPayload, encodeLinkPayload } from './li
 // shared link.
 // Older v1 links predate dial.shape. Their implicit shape remains round; the frozen
 // JSON and all existing wire identifiers stay unchanged.
+// The retired single dial finish became material, texture and gloss (November 2026).
+const FROZEN_DIAL = Object.fromEntries(
+  Object.entries(frozenDefaults.dial).filter(([key]) => key !== 'finish'),
+) as Omit<typeof frozenDefaults.dial, 'finish'>;
+// The single index finish too.
+const FROZEN_INDICES = Object.fromEntries(
+  Object.entries(frozenDefaults.dial.indices).filter(([key]) => key !== 'finish'),
+) as Omit<typeof frozenDefaults.dial.indices, 'finish'>;
+// Likewise the single hand finish became a material and a metal shade (November 2026).
+const FROZEN_HANDS = Object.fromEntries(
+  Object.entries(frozenDefaults.hands).filter(([key]) => key !== 'finish'),
+) as Omit<typeof frozenDefaults.hands, 'finish'>;
 const V1_DEFAULTS = {
   ...frozenDefaults,
   case: {
     ...frozenDefaults.case,
+    // Black PVD and patina became a treatment, separate from the finish (November 2026).
+    treatment: 'none',
     profile: 'curved',
     lugJoin: 'detached',
     construction: casePreset(40),
@@ -38,14 +52,19 @@ const V1_DEFAULTS = {
     width: 1,
     height: 1,
     finish: 'case',
+    treatment: 'case',
   },
   dial: {
-    ...frozenDefaults.dial,
+    ...FROZEN_DIAL,
+    texture: 'plain',
+    gloss: 'matte',
     shape: 'round',
     size: 'open',
     chapterRingColor: 'match',
     indices: {
-      ...frozenDefaults.dial.indices,
+      ...FROZEN_INDICES,
+      material: 'metal',
+      metal: 'steel',
       color: '#E8EBF0',
       ...DEFAULT_LUME,
       numeralSystem: 'arabic',
@@ -58,7 +77,9 @@ const V1_DEFAULTS = {
     },
   },
   hands: {
-    ...frozenDefaults.hands,
+    ...FROZEN_HANDS,
+    material: 'metal',
+    metal: 'steel',
     color: '#E8EBF0',
     ...DEFAULT_LUME,
     hour: { style: 'match', length: 1, width: 1 },
@@ -92,6 +113,24 @@ const bit = (path: string): Field => ({ path, schema: boolean, bit: true });
 // These numbers are assigned identifiers, NOT positions in the live catalog.
 // Append new identifiers; never reuse or renumber an existing one.
 const POSITIONS = { '12h': 1, '3h': 2, '4h30': 3, '6h': 4, '9h': 5, '2h': 6, '4h': 7 };
+/** Polices du cadran : chiffres, marque et seconde ligne partagent les mêmes jetons. */
+const FONT_IDS = {
+  sans: 1,
+  'sans-bold': 2,
+  geometric: 3,
+  serif: 4,
+  mono: 5,
+  'art-nouveau': 6,
+  'art-deco': 7,
+  lapidary: 8,
+  condensed: 9,
+  futurist: 10,
+  italic: 11,
+  black: 12,
+  slab: 13,
+  'fat-face': 14,
+  stencil: 15,
+};
 const FIELDS_V1: Readonly<Record<string, Field>> = {
   a: field('case.shape', id, {
     round: 1,
@@ -131,8 +170,6 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     brushed: 2,
     polished: 3,
     sandblasted: 4,
-    'pvd-black': 5,
-    patina: 6,
   }),
   i: field('case.caseback', id, { solid: 1, display: 2, engraved: 3 }),
   j: field('crown.style', id, { fluted: 1, onion: 2, pointed: 3, square: 4, pump: 5, guarded: 6 }),
@@ -184,16 +221,8 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     'ar-violet': 5,
   }),
   u: bit('crystal.cyclops'),
-  v: field('dial.material', id, {
-    metal: 1,
-    enamel: 2,
-    'mother-of-pearl': 3,
-    stone: 4,
-    meteorite: 5,
-    wood: 6,
-    straw: 7,
-  }),
-  w: field('dial.finish', id, DIAL_FINISH_IDS),
+  v: field('dial.material', id, { metal: 1, 'mother-of-pearl': 3, oil: 8 }),
+  w: field('dial.texture', id, DIAL_TEXTURE_IDS),
   x: field('dial.color', hex),
   y: field('dial.pattern', text.nullable()),
   z: field('dial.chapterRing', id, { none: 1, railroad: 2, dots: 3, ticks: 4, 'five-minute': 5 }),
@@ -209,7 +238,7 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     dive: 9,
     'mixed-batons': 10,
   }),
-  B: field('dial.indices.finish'),
+  B: field('dial.indices.material', id, { metal: 1, lacquer: 2, print: 3 }),
   C: field('dial.indices.lume', text.nullable()),
   D: field('dial.indices.numerals', id, {
     none: 1,
@@ -222,26 +251,12 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     even: 8,
     empty: 9,
   }),
-  E: field('dial.indices.numeralFont', id, {
-    sans: 1,
-    'sans-bold': 2,
-    geometric: 3,
-    serif: 4,
-    mono: 5,
-    'art-nouveau': 6,
-    'art-deco': 7,
-    lapidary: 8,
-    condensed: 9,
-    futurist: 10,
-    italic: 11,
-    black: 12,
-    slab: 13,
-    'fat-face': 14,
-    stencil: 15,
-  }),
+  E: field('dial.indices.numeralFont', id, FONT_IDS),
   F: field('dial.text.brand', text),
   G: field('dial.text.line2', text),
   H: field('dial.text.position', id, POSITIONS),
+  bq: field('dial.text.brandFont', id, FONT_IDS),
+  br: field('dial.text.line2Font', id, FONT_IDS),
   I: field('hands.set', id, {
     baton: 1,
     dauphine: 2,
@@ -256,7 +271,7 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     skeleton: 11,
     cathedral: 12,
   }),
-  J: field('hands.finish'),
+  J: field('hands.material', id, { metal: 1, lacquer: 2 }),
   K: field('hands.lume', text.nullable()),
   L: field('hands.second.style', id, {
     thin: 1,
@@ -343,6 +358,23 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
   bd: field('dial.indices.indexWidth', z.number().finite().min(0.5).max(2)),
   be: field('dial.chapterRingColor', z.union([hex, z.literal('match')])),
   bf: field('details', detailsSchema),
+  bk: field('dial.gloss', id, { matte: 1, satin: 2, gloss: 3 }),
+  bn: field('case.treatment', id, { none: 1, 'pvd-black': 2, patina: 3 }),
+  bp: field('bezel.treatment', z.enum(BEZEL_TREATMENTS)),
+  bm: field('dial.indices.metal', z.enum(METAL_SHADES), {
+    steel: 1,
+    'gold-yellow': 2,
+    'gold-rose': 3,
+    blued: 4,
+    black: 5,
+  }),
+  bl: field('hands.metal', z.enum(METAL_SHADES), {
+    steel: 1,
+    'gold-yellow': 2,
+    'gold-rose': 3,
+    blued: 4,
+    black: 5,
+  }),
   bg: field('strap.length', z.enum(['short', 'standard', 'long'])),
   bh: field('strap.taperMm', z.number().finite().min(0).max(6)),
   bi: field('strap.buckleFinish', z.enum(['case', 'steel', 'gold-yellow', 'gold-rose', 'black'])),
@@ -372,17 +404,6 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
   ),
 };
 
-/**
- * Identifiers retired from the encoder but still read: `am` was the single index size,
- * applied to both length and width before they were split.
- */
-const LEGACY_V1: Readonly<Record<string, { paths: readonly string[]; schema: z.ZodType }>> = {
-  am: {
-    paths: ['dial.indices.indexLength', 'dial.indices.indexWidth'],
-    schema: z.number().finite().min(0.5).max(2),
-  },
-};
-
 /** UI edits and schema parsing insert detail keys in different orders. Give shared links
  * one representation for the same settings, without changing or validating their values. */
 function orderedDetails(value: unknown): unknown {
@@ -397,7 +418,7 @@ function orderedDetails(value: unknown): unknown {
 
 /** Small default-free payload; colors, Unicode text and unexposed options are retained. */
 export function encodeConfigHash(config: WatchConfig): string {
-  config = normalizeDialFinish(normalizeNumerals(normalizeLume(config)));
+  config = normalizeNumerals(normalizeLume(config));
   config = { ...config, details: cleanDetails(config.details) };
   const payload: Record<string, unknown> = {};
   for (const [key, descriptor] of Object.entries(FIELDS_V1)) {
@@ -464,13 +485,6 @@ export function decodeConfigHash(hash: string, catalog: Catalog): ConfigLink {
     let adjusted = false;
     const fields = new Map(Object.entries(FIELDS_V1));
     for (const [key, raw] of Object.entries(payload)) {
-      if (Object.hasOwn(LEGACY_V1, key)) {
-        const legacy = LEGACY_V1[key]!;
-        const checked = legacy.schema.safeParse(raw);
-        if (!checked.success) adjusted = true;
-        else for (const path of legacy.paths) config = setAtPath(config, path, checked.data);
-        continue;
-      }
       const descriptor = fields.get(key);
       if (!descriptor) {
         adjusted = true;
@@ -511,7 +525,7 @@ export function decodeConfigHash(hash: string, catalog: Catalog): ConfigLink {
       (part) => Boolean(part.lume) && !lumePigment(part.lume),
     );
     return {
-      config: withoutSeconds(normalizeDialFinish(normalizeNumerals(normalizeLume(config)))),
+      config: withoutSeconds(normalizeNumerals(normalizeLume(config))),
       notice: adjusted ? ADJUSTED : '',
     };
   } catch {

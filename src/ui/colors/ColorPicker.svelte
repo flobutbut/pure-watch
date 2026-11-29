@@ -23,10 +23,13 @@
   let recent = $state<HexColor[]>([]);
   let spectrum = $state<HTMLButtonElement>();
   let pointer: number | null = null;
-  let advanced = $state(false);
+  // A colour outside the presets can only be read and adjusted with the precise controls.
+  let precise = $state(
+    untrack(() => !presets.some((preset) => normalizeHex(preset.color) === normalizeHex(value))),
+  );
   let lastOutput = initial;
   const RECENT_KEY = 'epure:recent-colors:v1';
-  const ADVANCED_KEY = 'epure:color-advanced:v1';
+  const PRECISE_KEY = 'epure:color-precise:v1';
   const color = $derived(hsvToHex(hsv.h, hsv.s, hsv.v));
   const valid = $derived(normalizeHex(hexInput) !== null);
   const named = $derived(tint(color, i18n.locale));
@@ -59,7 +62,7 @@
   onMount(() => {
     try {
       recent = storedRecent();
-      advanced = localStorage.getItem(ADVANCED_KEY) === 'open';
+      if (localStorage.getItem(PRECISE_KEY) === 'open') precise = true;
     } catch {
       /* Optional convenience. */
     }
@@ -85,6 +88,14 @@
     hsv = { ...next, h: next.s === 0 ? hsv.h : next.h };
     hexInput = hex;
     emit();
+  }
+  function togglePrecise() {
+    precise = !precise;
+    try {
+      localStorage.setItem(PRECISE_KEY, precise ? 'open' : 'closed');
+    } catch {
+      /* Optional convenience. */
+    }
   }
   function chooseHsv(h: number, s: number, v: number) {
     hsv = { h, s: Math.max(0, Math.min(100, s)), v: Math.max(0, Math.min(100, v)) };
@@ -123,7 +134,6 @@
 
 <div class="color-picker">
   <div class="palette-section">
-    <p class="section-label">{t().colors.presets}</p>
     <div class="swatches" role="group" aria-label={t().colors.presets}>
       {#each presets as preset (preset.color)}
         <button
@@ -137,114 +147,119 @@
           onclick={() => selectHex(preset.color)}
         ></button>
       {/each}
+      <!-- The last swatch opens the precise controls: the full spectrum, as its rainbow says. -->
+      <button
+        type="button"
+        class={['swatch', 'customize', { selected: precise }]}
+        aria-label={t().settings.customize}
+        aria-expanded={precise}
+        title={t().settings.customize}
+        onclick={togglePrecise}
+      ></button>
     </div>
   </div>
 
-  {#if recent.length}
-    <div class="recent">
-      <p class="section-label">{t().colors.recent}</p>
-      <div class="swatches" role="group" aria-label={t().colors.recentLabel}>
-        {#each recent as hex (hex)}
-          <button
-            type="button"
-            class="swatch"
-            aria-label={t().colors.reuse(hex)}
-            title={tint(hex, i18n.locale).name}
-            style:--swatch={hex}
-            onclick={() => selectHex(hex)}
-          ></button>
-        {/each}
+  {#if precise}
+    {#if recent.length}
+      <div class="recent">
+        <p class="section-label">{t().colors.recent}</p>
+        <div class="swatches" role="group" aria-label={t().colors.recentLabel}>
+          {#each recent as hex (hex)}
+            <button
+              type="button"
+              class="swatch"
+              aria-label={t().colors.reuse(hex)}
+              title={tint(hex, i18n.locale).name}
+              style:--swatch={hex}
+              onclick={() => selectHex(hex)}
+            ></button>
+          {/each}
+        </div>
       </div>
-    </div>
-  {/if}
+    {/if}
 
-  <div class="custom">
-    <p class="tint" aria-live="polite">
-      <span class="dot" style:--swatch={color}></span>{named.name}
-      {#if named.ral}<span class="tint-ref">≈ RAL {named.ral.code}</span>{/if}
-    </p>
-    <button
-      type="button"
-      class="spectrum"
-      bind:this={spectrum}
-      aria-label={t().colors.spectrum(Math.round(hsv.s), Math.round(hsv.v))}
-      style:--hue={hsvToHex(hsv.h, 100, 100)}
-      onpointerdown={pointerDown}
-      onpointermove={(event) => {
-        if (pointer === event.pointerId) point(event);
-      }}
-      onpointerup={() => {
-        pointer = null;
-      }}
-      onpointercancel={() => {
-        pointer = null;
-      }}
-      onkeydown={spectrumKey}
-    >
-      <span class="cursor" style:left="{hsv.s}%" style:top="{100 - hsv.v}%" style:background={color}
-      ></span>
-    </button>
-    <label class="hue-label">
-      {t().colors.hue} <span>{Math.round(hsv.h)}°</span>
-      <input
-        class="hue"
-        type="range"
-        min="0"
-        max="359"
-        value={hsv.h}
-        oninput={(event) => chooseHsv(Number(event.currentTarget.value), hsv.s, hsv.v)}
-      />
-    </label>
-    <details
-      class="advanced"
-      bind:open={advanced}
-      ontoggle={() => {
-        try {
-          localStorage.setItem(ADVANCED_KEY, advanced ? 'open' : 'closed');
-        } catch {
-          /* Optional convenience. */
-        }
-      }}
-    >
-      <summary>{t().colors.advanced}</summary>
-      <label class="hex-label">
-        <span>HEX</span><span class="hex-preview" style:background={color}></span>
+    <div class="custom">
+      <p class="tint" aria-live="polite">
+        <span class="dot" style:--swatch={color}></span>{named.name}
+        {#if named.ral}<span class="tint-ref">≈ RAL {named.ral.code}</span>{/if}
+      </p>
+      <button
+        type="button"
+        class="spectrum"
+        bind:this={spectrum}
+        aria-label={t().colors.spectrum(Math.round(hsv.s), Math.round(hsv.v))}
+        style:--hue={hsvToHex(hsv.h, 100, 100)}
+        onpointerdown={pointerDown}
+        onpointermove={(event) => {
+          if (pointer === event.pointerId) point(event);
+        }}
+        onpointerup={() => {
+          pointer = null;
+        }}
+        onpointercancel={() => {
+          pointer = null;
+        }}
+        onkeydown={spectrumKey}
+      >
+        <span
+          class="cursor"
+          style:left="{hsv.s}%"
+          style:top="{100 - hsv.v}%"
+          style:background={color}
+        ></span>
+      </button>
+      <label class="hue-label">
+        {t().colors.hue} <span>{Math.round(hsv.h)}°</span>
         <input
-          aria-label={t().colors.hexCode}
-          aria-invalid={!valid}
-          aria-describedby={!valid ? `${id}-error` : undefined}
-          type="text"
-          value={hexInput}
-          maxlength="7"
-          spellcheck="false"
-          autocomplete="off"
-          onfocus={(event) =>
-            event.currentTarget.parentElement?.scrollIntoView({ block: 'nearest' })}
-          oninput={(event) => {
-            hexInput = event.currentTarget.value;
-            const hex = normalizeHex(hexInput);
-            if (hex) {
-              const text = hexInput;
-              selectHex(hex);
-              hexInput = text;
-            }
-          }}
-          onkeydown={(event) => {
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            oncommit?.();
-          }}
-          onblur={() => {
-            if (normalizeHex(hexInput)) hexInput = color;
-          }}
+          class="hue"
+          type="range"
+          min="0"
+          max="359"
+          value={hsv.h}
+          oninput={(event) => chooseHsv(Number(event.currentTarget.value), hsv.s, hsv.v)}
         />
       </label>
-      {#if !valid}<p id={`${id}-error`} class="error">
-          {t().colors.hexError}
-        </p>{/if}
-    </details>
-  </div>
+      {@render hexField()}
+    </div>
+  {/if}
 </div>
+
+{#snippet hexField()}
+  <label class="hex-label">
+    <span>HEX</span><span class="hex-preview" style:background={color}></span>
+    <input
+      aria-label={t().colors.hexCode}
+      aria-invalid={!valid}
+      aria-describedby={!valid ? `${id}-error` : undefined}
+      type="text"
+      value={hexInput}
+      maxlength="7"
+      spellcheck="false"
+      autocomplete="off"
+      onfocus={(event) => event.currentTarget.parentElement?.scrollIntoView({ block: 'nearest' })}
+      oninput={(event) => {
+        hexInput = event.currentTarget.value;
+        const hex = normalizeHex(hexInput);
+        if (hex) {
+          const text = hexInput;
+          selectHex(hex);
+          hexInput = text;
+        }
+      }}
+      onkeydown={(event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        oncommit?.();
+      }}
+      onblur={() => {
+        if (normalizeHex(hexInput)) hexInput = color;
+      }}
+    />
+  </label>
+  {#if !valid}<p id={`${id}-error`} class="error">
+      {t().colors.hexError}
+    </p>{/if}
+{/snippet}
 
 <style>
   .color-picker {
@@ -254,6 +269,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: 2px;
+    /* The swatches' transparent border is part of their tap area: line the colour up. */
+    margin-left: -5px;
   }
   .swatch {
     width: 36px;
@@ -270,6 +287,20 @@
     inset: -1px;
     border-radius: 50%;
     border: 1px solid #8884;
+  }
+  .swatch.customize {
+    background: conic-gradient(
+        from 90deg,
+        #e5484d,
+        #f5a524,
+        #f3d34a,
+        #46a758,
+        #3e9edb,
+        #6e56cf,
+        #d6409f,
+        #e5484d
+      )
+      padding-box;
   }
   .swatch.selected::after {
     inset: -3px;
@@ -351,37 +382,6 @@
     margin-left: auto;
     font-size: var(--text-s);
     color: var(--ink-soft);
-  }
-  .advanced {
-    margin-top: 4px;
-  }
-  .advanced summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    font-size: var(--text-s);
-    opacity: 0.7;
-    cursor: pointer;
-    list-style: none;
-  }
-  .advanced summary::-webkit-details-marker {
-    display: none;
-  }
-  .advanced summary::before {
-    content: '›';
-    font-size: 14px;
-    transition: rotate 150ms;
-  }
-  .advanced[open] summary::before {
-    rotate: 90deg;
-  }
-  .advanced summary:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
-  }
-  .advanced[open] .hex-label {
-    margin-top: 6px;
   }
   .hex-label {
     display: flex;

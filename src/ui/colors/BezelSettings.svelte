@@ -2,6 +2,7 @@
   import {
     BEZEL_SHAPES,
     BEZEL_FINISHES,
+    BEZEL_TREATMENTS,
     hasBezelInsert,
     type BezelLayout,
   } from '../../core/config/bezel';
@@ -13,6 +14,8 @@
   import { PART_SETTINGS } from './part-settings';
   import RangeField from '../kit/RangeField.svelte';
   import ChoiceGroup from '../kit/ChoiceGroup.svelte';
+  import ChoiceRow from '../kit/ChoiceRow.svelte';
+  import SettingGroup from '../kit/SettingGroup.svelte';
   let {
     value,
     config,
@@ -49,15 +52,27 @@
     onchange={(height) => onchange({ ...value, height })}
   />
   {#if !['ceramic', 'carbon'].includes(config.case.material)}
-    <ChoiceGroup
-      label={m.bezelFinish}
-      value={value.finish}
-      options={BEZEL_FINISHES.map((finish) => ({
-        value: finish,
-        label: m.finishes[finish] ?? finish,
-      }))}
-      onchange={(finish) => onchange({ ...value, finish })}
-    />
+    <!-- Finish (roughness) and treatment (tone) of the bezel, like the case. -->
+    <SettingGroup>
+      <ChoiceRow
+        label={m.bezelFinish}
+        value={value.finish}
+        options={BEZEL_FINISHES.map((finish) => ({
+          value: finish,
+          label: m.finishes[finish] ?? finish,
+        }))}
+        onchange={(finish) => onchange({ ...value, finish })}
+      />
+      <ChoiceRow
+        label={m.bezelTreatment}
+        value={value.treatment}
+        options={BEZEL_TREATMENTS.map((treatment) => ({
+          value: treatment,
+          label: m.treatments[treatment] ?? treatment,
+        }))}
+        onchange={(treatment) => onchange({ ...value, treatment })}
+      />
+    </SettingGroup>
   {/if}
   <p>{m.fit}</p>
 </div>

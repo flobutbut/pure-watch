@@ -7,7 +7,8 @@ export function cushionPilot(): WatchConfig {
   const config = defaultConfig();
   config.case.shape = 'cushion';
   config.case.lugs = 'curved';
-  config.dial.finish = 'grained';
+  config.dial.texture = 'grained';
+  config.dial.gloss = 'satin';
   config.dial.color = '#19476B';
   config.dial.indices.style = 'none';
   config.dial.indices.numerals = 'all';
@@ -29,7 +30,8 @@ export function blackTonneauPilot(): WatchConfig {
   config.case.lugs = 'none';
   config.crown.style = 'fluted';
   config.crystal.type = 'sapphire-box';
-  config.dial.finish = 'sunburst';
+  config.dial.texture = 'sunburst';
+  config.dial.gloss = 'satin';
   config.dial.color = '#111317';
   config.dial.chapterRing = 'ticks';
   config.dial.indices.style = 'none';

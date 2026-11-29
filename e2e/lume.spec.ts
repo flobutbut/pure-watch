@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { linkPayload } from './link';
-import { hexField } from './hex';
+import { hexField, openRow } from './hex';
 
-test.setTimeout(60_000);
+// About 1.5 min on a loaded machine (measured before and after the hands step).
+test.setTimeout(120_000);
 const link = (payload: object) =>
   `/#v1.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
 const payload = (page: Page) => linkPayload(page.url());
@@ -24,7 +25,8 @@ test('les pigments associent jour et nuit, se rétablissent et se retrouvent dan
   await page.goto(link({ A: 9, n: 7 }));
   await expect(page.locator('#boot')).toBeHidden({ timeout: 20_000 });
   await handsPanel(page).click();
-  await page.getByRole('button', { name: 'Or', exact: true }).click();
+  await openRow(page, 'Teinte du métal');
+  await page.getByRole('button', { name: 'Or jaune', exact: true }).click();
   await page.getByRole('radio', { name: 'Luminescent', exact: true }).click();
   await page
     .getByRole('group', { name: 'Pigment luminescent' })
@@ -38,14 +40,14 @@ test('les pigments associent jour et nuit, se rétablissent et se retrouvent dan
     'true',
   );
   await closePanel(page);
-  expect(payload(page)).toMatchObject({ J: 'gold', K: 'bgw9', as: '#EDF1E9', at: '#65CAFF' });
+  expect(payload(page)).toMatchObject({ bl: 2, K: 'bgw9', as: '#EDF1E9', at: '#65CAFF' });
   expect(payload(page).C).toBeUndefined();
   const grid = page.getByRole('grid');
   await grid.focus();
   await page.keyboard.press('ArrowUp');
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-numerals-none');
   await indicesPanel(page).click();
-  await page.getByRole('button', { name: 'Or', exact: true }).click();
+  await page.getByRole('button', { name: 'Or jaune', exact: true }).click();
   await page.getByRole('radio', { name: 'Luminescent', exact: true }).click();
   await page
     .getByRole('group', { name: 'Pigment luminescent' })
@@ -59,7 +61,8 @@ test('les pigments associent jour et nuit, se rétablissent et se retrouvent dan
   await closePanel(page);
   const saved = page.url();
   expect(payload(page)).toMatchObject({
-    B: 'applied-gold',
+    // Applied metal is the default material: only the palette shade travels (2: yellow gold).
+    bm: 2,
     C: 'c3',
     K: 'bgw9',
     at: '#65CAFF',
@@ -81,9 +84,10 @@ test('les pigments associent jour et nuit, se rétablissent et se retrouvent dan
     page.getByText('Beige patiné de jour · Vert la nuit', { exact: true }),
   ).toBeVisible();
   await page.getByRole('radio', { name: 'Sans insert', exact: true }).click();
+  await openRow(page, 'Teinte du métal');
   await page.getByRole('button', { name: 'Acier bleui', exact: true }).click();
   await page.getByRole('button', { name: 'Rétablir', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Or', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Or jaune', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -134,10 +138,11 @@ test('les index imprimés gardent leur couleur et la luminescence peut être ret
   await indicesPanel(page).click();
   await page.getByRole('radio', { name: 'Sans insert', exact: true }).click();
   await page.getByRole('button', { name: 'Imprimé', exact: true }).click();
+  await openRow(page, 'Encre');
   await (await hexField(page)).fill('#1A2B3C');
   await closePanel(page);
   expect(payload(page)).toMatchObject({
-    B: 'printed',
+    B: 3,
     ap: '#1A2B3C',
     aq: '#EDF1E9',
     ar: '#65CAFF',
@@ -151,7 +156,7 @@ test('les index imprimés gardent leur couleur et la luminescence peut être ret
   );
   await expect(page.locator('input[type="color"]')).toHaveCount(0);
   await closePanel(page);
-  expect(payload(page)).toMatchObject({ B: 'printed', C: 'bgw9', ap: '#1A2B3C' });
+  expect(payload(page)).toMatchObject({ B: 3, C: 'bgw9', ap: '#1A2B3C' });
 });
 
 test('un ancien lien libre est converti vers un pigment sans aucun accès aux couleurs libres', async ({

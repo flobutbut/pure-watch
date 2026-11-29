@@ -92,7 +92,14 @@ interface PreviewSpec {
 /** Cadran neutre sombre, pour que le boîtier seul ne montre pas un trou (contexte). */
 const neutralDial = (config: WatchConfig): WatchConfig => ({
   ...config,
-  dial: { ...config.dial, finish: 'matte', color: DARK, chapterRing: 'none' },
+  dial: {
+    ...config.dial,
+    material: 'metal',
+    texture: 'plain',
+    gloss: 'matte',
+    color: DARK,
+    chapterRing: 'none',
+  },
 });
 
 const headFrame = (config: WatchConfig) => {
@@ -163,6 +170,11 @@ const PREVIEWS: Record<string, PreviewSpec> = {
     context: neutralDial,
     frame: quarterFrame,
   },
+  'case-treatment': {
+    layers: ['case', 'rehaut', 'lugs', 'crown', 'dial'],
+    context: neutralDial,
+    frame: quarterFrame,
+  },
   // R4 : échelle commune à toute la ligne, pour comparer les tailles.
   'case-size': {
     layers: LAYERS.filter((layer) => layer !== 'strap'),
@@ -229,7 +241,8 @@ const PREVIEWS: Record<string, PreviewSpec> = {
   },
   'dial-shape': { layers: ['case', 'rehaut', 'dial', 'print', 'indices'], frame: headFrame },
   'dial-size': { layers: ['case', 'rehaut', 'dial', 'print', 'indices'], frame: headFrame },
-  'dial-finish': { layers: ['dial'], frame: dialFrame },
+  'dial-material': { layers: ['dial'], frame: dialFrame },
+  'dial-texture': { layers: ['dial'], frame: dialFrame },
   'dial-color': { layers: ['dial'], frame: dialFrame },
   // Impression et index : montrés sur le cadran choisi, tels qu'ils seront (R6).
   // Anneau : sa place se lit avec l'impression et les index qu'il porte.

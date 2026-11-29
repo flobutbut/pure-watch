@@ -9,10 +9,13 @@ import {
   dialSurface,
   indexAt,
 } from '../../core/config/details';
-import { indexColor } from '../../core/config/colors';
+import { indexAspect, indexColor } from '../../core/config/colors';
+import { indexAspectLabel } from '../colors/index-aspects';
 import { chapterMarkSpan, chapterTrackPosition } from '../../core/config/chapter-ring';
 import { indexHours, isDoubleIndex } from '../../core/config/numerals';
 import { hasIntrinsicColor } from '../../core/config/dial';
+import { dialFinish, dialGloss } from '../../core/config/dial-finishes';
+import { MESSAGES } from '../../core/i18n/messages';
 import { isDialPatternFinish } from '../../render3d/dial-patterns';
 import { SCALE_LABELS } from '../colors/scale-labels';
 import { MARKER_LABELS } from '../colors/marker-labels';
@@ -72,24 +75,31 @@ export function detailTraits(row: string, config: WatchConfig, locale: Locale): 
     const mini = subdialAppearance(config);
     color(locale === 'fr' ? 'Couleur des sous-cadrans' : 'Sub-dial colour', mini.color);
     color(m.miniInk, d.subdials?.ink);
-    if (mini.customFinish) traits.push(...detailTraits('dial-finish', mini.config, locale));
+    if (mini.customFinish) traits.push(...detailTraits('dial-texture', mini.config, locale));
   }
   if (row === 'power-reserve' && powerReserve(config) && d.reserve) {
     const mini = reserveAppearance(config);
     if (mini.customColor)
       color(locale === 'fr' ? 'Couleur du fond de réserve' : 'Reserve surface colour', mini.color);
-    if (mini.customFinish) traits.push(...detailTraits('dial-finish', mini.config, locale));
+    if (mini.customFinish) traits.push(...detailTraits('dial-texture', mini.config, locale));
   }
-  if (row === 'dial-finish' && d.dial && !hasIntrinsicColor(config.dial.finish)) {
+  if (row === 'dial-texture' && !hasIntrinsicColor(config.dial)) {
+    const words = MESSAGES[locale].settings;
+    const gloss = dialGloss(config.dial);
+    traits.push({
+      label: words.sections.gloss,
+      value: dialFinish(config.dial) === 'lacquer' ? words.lacquered : words.glosses[gloss],
+    });
+  }
+  if (row === 'dial-texture' && d.dial && !hasIntrinsicColor(config.dial)) {
     const surface = dialSurface(config);
     if (d.dial.fume !== undefined || surface.fume > 0)
       traits.push({ label: m.fume, value: percent(surface.fume) });
     if (surface.fume > 0) color(m.edge, d.dial.edgeColor);
-    if (config.dial.finish === 'grained' || isDialPatternFinish(config.dial.finish)) {
+    if (config.dial.texture === 'grained' || isDialPatternFinish(config.dial.texture)) {
       for (const [key, label] of [
-        ['grainSize', config.dial.finish === 'grained' ? m.grainSize : m.motifSize],
+        ['grainSize', config.dial.texture === 'grained' ? m.grainSize : m.motifSize],
         ['grainDepth', m.depth],
-        ['grainRoughness', m.roughness],
       ] as const)
         if (d.dial[key] !== undefined) traits.push({ label, value: percent(surface[key]) });
     }
@@ -126,7 +136,7 @@ export function detailTraits(row: string, config: WatchConfig, locale: Locale): 
       const i = part.dial.indices;
       traits.push({
         label: `${m.individual} · ${hour} h`,
-        value: `${m.styles[i.style] ?? i.style} ; ${m.finishes[i.finish] ?? i.finish} ; ${m.length} ${percent(i.indexLength)} ; ${m.width} ${percent(i.indexWidth)} ; ${m.radius} ${percent(i.indexRadius)} ; ${i.lume ?? m.noLume}`,
+        value: `${m.styles[i.style] ?? i.style} ; ${indexAspectLabel(indexAspect(i), locale)} ; ${m.length} ${percent(i.indexLength)} ; ${m.width} ${percent(i.indexWidth)} ; ${m.radius} ${percent(i.indexRadius)} ; ${i.lume ?? m.noLume}`,
         swatch: indexColor(part),
       });
     }

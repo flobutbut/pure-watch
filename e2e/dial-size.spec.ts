@@ -53,7 +53,7 @@ test('les trois ouvertures se partagent et conservent le boîtier, le réhaut et
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('grid')).toHaveAttribute(
     'aria-activedescendant',
-    /cell-dial-finish-/,
+    /cell-dial-material-/,
   );
   await page.reload();
   await expect(page.locator('#boot')).toBeHidden({ timeout: 15000 });

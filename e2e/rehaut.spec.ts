@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { linkPayload } from './link';
-import { hexField } from './hex';
+import { hexField, openRow } from './hex';
 test.setTimeout(120_000);
 const link = (data: object) => '/#v1.' + Buffer.from(JSON.stringify(data)).toString('base64url');
 const payload = (page: Page) => linkPayload(page.url());
@@ -35,7 +35,8 @@ test('une seule ligne réunit profils, matière et graduations et conserve les a
   );
   await open(page);
   await expect(page.getByRole('dialog', { name: 'Réhaut', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Matière', exact: true })).toBeVisible();
+  // The rehaut's tone is a tint line of the generic panel.
+  await expect(page.getByRole('button', { name: /^Couleur du fond/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Graduations', exact: true })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Graduations', exact: true })).toHaveCount(0);
   await page.getByRole('region', { name: 'Graduations', exact: true }).scrollIntoViewIfNeeded();
@@ -46,26 +47,22 @@ test('une seule ligne réunit profils, matière et graduations et conserve les a
   );
   await page.getByRole('radio', { name: 'Biseauté', exact: true }).click();
   await expect(page.getByText(/Le profil fin ne porte pas de graduations/)).toHaveCount(0);
-  await page.getByRole('region', { name: 'Matière', exact: true }).scrollIntoViewIfNeeded();
-  const finish = (name: string) =>
-    page
-      .getByRole('radiogroup', { name: 'Finition du réhaut', exact: true })
-      .getByRole('radio', { name, exact: true });
-  await finish('Couleur libre').click();
-  await (
-    await hexField(page, page.getByRole('region', { name: 'Matière', exact: true }))
-  ).fill('#C85432');
+  // The rehaut's tone is a tint line: like the dial, the case material, or a free colour.
+  const finish = async (name: string) => {
+    await openRow(page, 'Couleur du fond');
+    return page.getByRole('radio', { name, exact: true });
+  };
+  await (await finish('Couleur libre')).click();
+  await (await hexField(page)).fill('#C85432');
   await page.getByRole('button', { name: 'Rétablir', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Fin', exact: true })).toHaveAttribute(
     'aria-checked',
     'true',
   );
-  await expect(finish('Assorti au cadran')).toHaveAttribute('aria-checked', 'true');
+  await expect(await finish('Comme le cadran')).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('radio', { name: 'Biseauté', exact: true }).click();
-  await finish('Couleur libre').click();
-  await (
-    await hexField(page, page.getByRole('region', { name: 'Matière', exact: true }))
-  ).fill('#C85432');
+  await (await finish('Couleur libre')).click();
+  await (await hexField(page)).fill('#C85432');
   await close(page);
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-rehaut-sloped');
   expect(payload(page)).toMatchObject({
@@ -79,14 +76,12 @@ test('une seule ligne réunit profils, matière et graduations et conserve les a
     af: 5,
   });
   await open(page);
-  await finish('Matière du boîtier').click();
+  await (await finish('Matière du boîtier')).click();
   await close(page);
   expect(payload(page).ad).toBe(2);
   await open(page);
-  await finish('Couleur libre').click();
-  await expect(
-    await hexField(page, page.getByRole('region', { name: 'Matière', exact: true })),
-  ).toHaveValue('#C85432');
+  await (await finish('Couleur libre')).click();
+  await expect(await hexField(page)).toHaveValue('#C85432');
   await page.getByRole('region', { name: 'Graduations', exact: true }).scrollIntoViewIfNeeded();
   for (const [index, scale] of [
     'Minutes',

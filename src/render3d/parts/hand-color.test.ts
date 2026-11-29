@@ -9,8 +9,9 @@ it('uses physical metals or lacquer on the blades, with a truly matching second 
   const lib = new MaterialLibrary();
   const config = defaultConfig();
   expect(lib.handMaterial(config, 'face')).toBe(lib.handSteel('face'));
-  for (const finish of ['gold', 'blued', 'black', 'lacquer']) {
-    config.hands.finish = finish;
+  for (const finish of ['gold-yellow', 'gold-rose', 'blued', 'black', 'lacquer'] as const) {
+    if (finish === 'lacquer') config.hands.material = 'lacquer';
+    else config.hands.metal = finish;
     config.hands.color = '#B83D91';
     config.hands.second.color = 'match';
     const parts = buildHands(config, watchDimensions(config), lib, true, false, true);

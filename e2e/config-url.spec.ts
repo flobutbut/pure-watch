@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { linkPayload } from './link';
+import { openRow } from './hex';
+
+// About 35 s on a loaded machine (two loads and a panel): over the 30 s default.
+test.setTimeout(60_000);
 
 const link = (payload: object) =>
   `/#v1.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
@@ -23,7 +27,8 @@ test('le lien suit les choix, se recharge et se partage dans un autre onglet', a
   await page.keyboard.press('ArrowRight');
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-seconds-arrow');
   await page.getByRole('button', { name: 'Couleur de la trotteuse', exact: true }).click();
-  await page.getByRole('radio', { name: 'Assortie aux aiguilles' }).click();
+  await openRow(page, 'Couleur de la trotteuse');
+  await page.getByRole('radio', { name: 'Comme les aiguilles' }).click();
   await page.getByRole('button', { name: 'Fermer les couleurs', exact: true }).click();
   const shared = page.url();
   await page.reload();
@@ -32,7 +37,8 @@ test('le lien suit les choix, se recharge et se partage dans un autre onglet', a
   await page.keyboard.press('ArrowDown');
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-seconds-arrow');
   await page.getByRole('button', { name: 'Couleur de la trotteuse', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Assortie aux aiguilles' })).toHaveAttribute(
+  await openRow(page, 'Couleur de la trotteuse');
+  await expect(page.getByRole('radio', { name: 'Comme les aiguilles' })).toHaveAttribute(
     'aria-checked',
     'true',
   );
@@ -57,7 +63,7 @@ test('l’adresse suit un réglage en cours, avant même la fermeture du panneau
     await page.keyboard.press('ArrowDown');
   }
   await page.getByRole('button', { name: 'Réglages du bracelet', exact: true }).click();
-  // Couleur du bracelet (les teintes de la surpiqûre viennent après).
+  await openRow(page, 'Couleur du bracelet');
   await page.getByRole('button', { name: 'Vert', exact: true }).first().click();
   // Le lien copié depuis la barre d'adresse, panneau encore ouvert, garde la couleur.
   await expect.poll(() => linkPayload(page.url()).R).toMatch(/^#[0-9A-Fa-f]{6}$/);
@@ -79,10 +85,10 @@ test('naviguer entre les lignes ne réécrit pas les valeurs personnalisées du 
   const original = page.url();
   await grid.focus();
   for (let i = 0; i < 12; i++) {
-    if ((await grid.getAttribute('aria-activedescendant'))?.startsWith('cell-dial-finish-')) break;
+    if ((await grid.getAttribute('aria-activedescendant'))?.startsWith('cell-dial-texture-')) break;
     await page.keyboard.press('ArrowUp');
   }
-  await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-dial-finish-matte');
+  await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-dial-texture-plain');
   await expect(
     page.getByRole('button', { name: 'Couleur du cadran', exact: true }),
   ).toHaveAttribute('data-color', '#123abc');
@@ -124,7 +130,12 @@ test('les options inconnues sont remplacées sans perdre les autres choix', asyn
   await expect(page.getByRole('status')).toHaveCount(0);
   const grid = page.getByRole('grid');
   await grid.focus();
-  for (let i = 0; i < 6; i++) await page.keyboard.press('PageUp');
+  // Climb to the top row (case size), whatever the number of rows above the hands.
+  for (let i = 0; i < 12; i++) {
+    if ((await grid.getAttribute('aria-activedescendant'))?.startsWith('cell-case-size-')) break;
+    await page.keyboard.press('PageUp');
+  }
+  await page.keyboard.press('ArrowDown');
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-case-shape-cushion');
 });
 

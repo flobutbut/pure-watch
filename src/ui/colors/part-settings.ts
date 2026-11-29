@@ -49,6 +49,11 @@ const fr = {
     polished: 'Polie',
     brushed: 'Brossée',
     sandblasted: 'Sablée',
+  } as Record<string, string>,
+  bezelTreatment: 'Traitement de la lunette',
+  treatments: {
+    case: 'Suivre le boîtier',
+    none: 'Sans traitement',
     'pvd-black': 'Noir PVD',
   } as Record<string, string>,
   circular:
@@ -108,8 +113,9 @@ export const PART_SETTINGS: Record<'fr' | 'en', typeof fr> = {
       polished: 'Polished',
       brushed: 'Brushed',
       sandblasted: 'Sandblasted',
-      'pvd-black': 'Black PVD',
     },
+    bezelTreatment: 'Bezel treatment',
+    treatments: { case: 'Follow the case', none: 'No treatment', 'pvd-black': 'Black PVD' },
     circular:
       'Bezels with a graduated insert remain circular. Your shape is retained for the other bezels.',
     fit: 'The dial and crystal opening adjusts to the space available inside the bezel.',

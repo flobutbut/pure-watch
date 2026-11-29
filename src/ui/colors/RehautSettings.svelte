@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
   import type { WatchConfig } from '../../core/config/types';
   import type { WatchDetails } from '../../core/config/details';
   import type { RowDef } from '../../core/catalog/types';
@@ -9,19 +8,16 @@
   let {
     config,
     settingsRows,
-    presets,
-    surface,
+    section,
     onprofile,
     onchange,
-    oncommit,
   }: {
     config: WatchConfig;
     settingsRows: RowDef[];
-    presets: { name: string; color: string }[];
-    surface: Snippet;
+    /** Le profil ouvre le panneau ; les graduations le ferment (dessin). */
+    section: 'profile' | 'scale';
     onprofile: (profile: string) => void;
     onchange: (style: string, details: WatchDetails) => void;
-    oncommit: () => void;
   } = $props();
   const labels = $derived(
     i18n.locale === 'fr'
@@ -29,7 +25,6 @@
           profile: 'Profil du réhaut',
           previous: 'Précédent',
           next: 'Suivant',
-          material: 'Matière',
           scale: 'Graduations',
           hint: 'Le profil fin ne porte pas de graduations. Choisis un profil plus large ci-dessus pour les afficher ; tes réglages sont conservés.',
         }
@@ -37,7 +32,6 @@
           profile: 'Flange profile',
           previous: 'Previous',
           next: 'Next',
-          material: 'Material',
           scale: 'Graduations',
           hint: 'The thin profile has no space for graduations. Choose a wider profile above to display them; your settings are kept.',
         },
@@ -53,33 +47,32 @@
 </script>
 
 <div class="rehaut-settings">
-  <ChoiceCarousel
-    value={config.rehaut.profile}
-    label={labels.profile}
-    heading={labels.profile}
-    previous={labels.previous}
-    next={labels.next}
-    options={row.variants.map((variant) => ({
-      value: String(variant.value),
-      label: variant.i18n.name,
-    }))}
-    onchange={onprofile}
-  >
-    {#snippet preview(profile: string)}
-      <svg viewBox="-34 -20 68 42" aria-hidden="true">
-        <path d={paths[profile] ?? paths.classic} />
-      </svg>
-    {/snippet}
-  </ChoiceCarousel>
-  <section class="rehaut-section" aria-label={labels.material}>
-    <h3>{labels.material}</h3>
-    {@render surface()}
-  </section>
-  <section class="rehaut-section" aria-label={labels.scale}>
-    <h3>{labels.scale}</h3>
-    {#if config.rehaut.profile === 'classic'}<p class="hint">{labels.hint}</p>{/if}
-    <ScaleSettings target="rehautScale" {config} {settingsRows} {presets} {onchange} {oncommit} />
-  </section>
+  {#if section === 'profile'}<ChoiceCarousel
+      value={config.rehaut.profile}
+      label={labels.profile}
+      heading={labels.profile}
+      previous={labels.previous}
+      next={labels.next}
+      options={row.variants.map((variant) => ({
+        value: String(variant.value),
+        label: variant.i18n.name,
+      }))}
+      onchange={onprofile}
+    >
+      {#snippet preview(profile: string)}
+        <svg viewBox="-34 -20 68 42" aria-hidden="true">
+          <path d={paths[profile] ?? paths.classic} />
+        </svg>
+      {/snippet}
+    </ChoiceCarousel>{:else}
+    <section class="rehaut-section" aria-label={labels.scale}>
+      <h3>{labels.scale}</h3>
+      <!-- The thin profile carries no graduations: nothing to set, only why. -->
+      {#if config.rehaut.profile === 'classic'}<p class="hint">{labels.hint}</p>{:else}
+        <ScaleSettings target="rehautScale" {config} {settingsRows} {onchange} />
+      {/if}
+    </section>
+  {/if}
 </div>
 
 <style>
@@ -92,8 +85,7 @@
     display: grid;
     gap: 16px;
     min-width: 0;
-    padding-top: 18px;
-    border-top: 1px solid var(--control-line);
+    padding-top: 4px;
   }
   h3 {
     margin: 0;

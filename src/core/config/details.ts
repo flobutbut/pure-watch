@@ -1,17 +1,12 @@
 import { z } from 'zod';
 import type { WatchConfig, HexColor } from './types';
 import { pigmentChoice, lumePigment } from './lume';
-import { isDialFinish, type DialFinish } from './dial-finishes';
+import { DIAL_GLOSSES, DIAL_MATERIALS, isDialTexture, type DialTexture } from './dial-finishes';
 import { SUBDIAL_HAND_STYLES } from './subdial-hand';
-import { SUBDIAL_STYLES, type SubdialStyle } from './subdial-style';
+import { SUBDIAL_STYLES } from './subdial-style';
 import { materialSchema } from './material';
-import {
-  legacyRingEdges,
-  RING_EDGE_RANGE,
-  RING_RELIEFS,
-  RING_SHAPE,
-  RING_SHAPES,
-} from './dial-ring';
+import { RING_EDGE_RANGE, RING_RELIEFS, RING_SHAPE } from './dial-ring';
+import { METAL_SHADES } from './metals';
 
 const hex = z
   .string()
@@ -32,36 +27,16 @@ const chapterMarkSchema = z
   .strict();
 const chapterMarkGroupSchema = chapterMarkSchema.extend({ span: factor(0, 1).optional() });
 
-// Read links created with the retired graphic option without rejecting the configuration.
-const subdialStyleSchema = z.enum([...SUBDIAL_STYLES, 'azure', 'rail']);
-function normalizeMiniStyle<T extends { subdialStyle?: string; finish?: string }>(
-  value: T,
-): Omit<T, 'subdialStyle'> & { subdialStyle?: SubdialStyle } {
-  const style = value.subdialStyle;
-  return {
-    ...value,
-    ...(style === 'azure' && (!value.finish || value.finish === 'original')
-      ? { finish: 'azure' }
-      : {}),
-    ...(style ? { subdialStyle: style === 'sunken' ? 'sunken' : 'flat' } : {}),
-  } as Omit<T, 'subdialStyle'> & { subdialStyle?: SubdialStyle };
-}
-/** Les trois formes types d'avant deviennent l'anneau unique, aux mêmes bords. */
-function normalizeRing<T extends { shape: string; diameter?: number; width?: number }>(
-  value: T,
-): Omit<T, 'shape' | 'diameter' | 'width'> & {
-  shape: typeof RING_SHAPE;
-  inner?: number;
-  outer?: number;
-} {
-  const { shape, diameter, width, ...rest } = value;
-  if (shape === RING_SHAPE) return { ...rest, shape: RING_SHAPE };
-  return {
-    ...rest,
-    shape: RING_SHAPE,
-    ...legacyRingEdges(shape as 'hours' | 'outer' | 'center', diameter, width),
-  };
-}
+const subdialStyleSchema = z.enum(SUBDIAL_STYLES);
+/**
+ * Surface propre d'une zone du cadran (anneau, sous-cadrans, réserve) : chaque réglage
+ * absent reprend celui du cadran ; tous absents, la zone suit entièrement le cadran.
+ */
+const surfaceChoice = {
+  material: z.enum(DIAL_MATERIALS).optional(),
+  texture: z.custom<DialTexture>(isDialTexture).optional(),
+  gloss: z.enum(DIAL_GLOSSES).optional(),
+};
 export const INDEX_DESIGNS = [
   'baton',
   'baton-facet',
@@ -78,12 +53,9 @@ export const INDEX_DESIGNS = [
 const dialSurfaceSchema = z
   .object({
     fume: factor(0, 1).optional(),
-    // Keeps the highlight and metallic response of the retired fumé finish in old links.
-    legacyFume: z.literal(true).optional(),
     edgeColor: ink.optional(),
     grainSize: factor(0.4, 2.5).optional(),
     grainDepth: factor(0, 2).optional(),
-    grainRoughness: factor(0.3, 1.5).optional(),
   })
   .strict();
 
@@ -105,9 +77,9 @@ export const detailsSchema = z
       .object({
         ink: ink.optional(),
         subdialStyle: subdialStyleSchema.optional(),
-        finish: z.union([z.literal('original'), z.custom<DialFinish>(isDialFinish)]).optional(),
+        ...surfaceChoice,
         color: z.union([hex, z.literal('match')]).optional(),
-        surface: dialSurfaceSchema.omit({ legacyFume: true }).optional(),
+        surface: dialSurfaceSchema.optional(),
         hand: z
           .object({
             style: z.enum(SUBDIAL_HAND_STYLES).optional(),
@@ -117,7 +89,6 @@ export const detailsSchema = z
           .optional(),
       })
       .strict()
-      .transform(normalizeMiniStyle)
       .optional(),
     rehaut: z
       .object({
@@ -136,16 +107,8 @@ export const detailsSchema = z
         z
           .object({
             style: z.enum(INDEX_DESIGNS).optional(),
-            finish: z
-              .enum([
-                'applied-polished',
-                'applied-gold',
-                'applied-blued',
-                'applied-black',
-                'applied-lacquer',
-                'printed',
-              ])
-              .optional(),
+            material: z.enum(['metal', 'lacquer', 'print']).optional(),
+            metal: z.enum(METAL_SHADES).optional(),
             color: hex.optional(),
             indexLength: factor(0.6, 1.6).optional(),
             indexWidth: factor(0.6, 1.8).optional(),
@@ -164,21 +127,17 @@ export const detailsSchema = z
     // `null` : la ligne « Anneau » sur « Sans anneau » (cleanDetails l'efface ensuite).
     ring: z
       .object({
-        shape: z.enum(RING_SHAPES),
+        shape: z.literal(RING_SHAPE),
         /** Bords intérieur et extérieur, en part du rayon utile (0 : centre, 1 : rehaut). */
         inner: factor(RING_EDGE_RANGE.min, RING_EDGE_RANGE.max).optional(),
         outer: factor(RING_EDGE_RANGE.min, RING_EDGE_RANGE.max).optional(),
-        // Anciens liens : diamètre extérieur et largeur d'une des trois formes types.
-        diameter: factor(0.2, 1).optional(),
-        width: factor(0.04, 1).optional(),
         relief: z.enum(RING_RELIEFS).optional(),
-        finish: z.union([z.literal('original'), z.custom<DialFinish>(isDialFinish)]).optional(),
+        ...surfaceChoice,
         color: z.union([hex, z.literal('match')]).optional(),
-        surface: dialSurfaceSchema.omit({ legacyFume: true }).optional(),
+        surface: dialSurfaceSchema.optional(),
         ink: ink.optional(),
       })
       .strict()
-      .transform(normalizeRing)
       .nullable()
       .optional(),
     reserve: z
@@ -191,13 +150,12 @@ export const detailsSchema = z
         lowColor: ink.optional(),
         handColor: ink.optional(),
         handStyle: z.enum(SUBDIAL_HAND_STYLES).optional(),
-        finish: z.union([z.literal('original'), z.custom<DialFinish>(isDialFinish)]).optional(),
+        ...surfaceChoice,
         color: z.union([hex, z.literal('match')]).optional(),
-        surface: dialSurfaceSchema.omit({ legacyFume: true }).optional(),
+        surface: dialSurfaceSchema.optional(),
         label: z.string().max(24).optional(),
       })
       .strict()
-      .transform(normalizeMiniStyle)
       .optional(),
   })
   .strict();
@@ -233,11 +191,10 @@ export type RingSettings = NonNullable<WatchDetails['ring']>;
 export function dialSurface(config: WatchConfig) {
   const s = config.details?.dial;
   return {
-    fume: s?.fume ?? (config.dial.finish === 'fume' ? 1 : 0),
+    fume: s?.fume ?? 0,
     edgeColor: s?.edgeColor ?? 'auto',
     grainSize: s?.grainSize ?? 1,
     grainDepth: s?.grainDepth ?? 1,
-    grainRoughness: s?.grainRoughness ?? 1,
   };
 }
 

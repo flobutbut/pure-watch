@@ -23,7 +23,9 @@ export function strapHardware(
         case: {
           ...config.case,
           material: strap.buckleFinish === 'black' ? 'steel' : strap.buckleFinish!,
-          finish: strap.buckleFinish === 'black' ? 'pvd-black' : 'brushed',
+          ...(strap.buckleFinish === 'black'
+            ? { finish: 'mixed', treatment: 'pvd-black' }
+            : { finish: 'brushed', treatment: 'none' }),
         },
       };
   const face = lib.caseMetal(hardwareConfig, 'brushed'),

@@ -14,6 +14,7 @@ describe('catalogue', () => {
       'case-shape',
       'case-material',
       'case-finish',
+      'case-treatment',
       'crown',
       'crown-position',
       'bezel',
@@ -24,7 +25,8 @@ describe('catalogue', () => {
       'rehaut-scale',
       'dial-shape',
       'dial-size',
-      'dial-finish',
+      'dial-material',
+      'dial-texture',
       'dial-color',
       'dial-ring',
       'chapter-ring',
@@ -84,14 +86,14 @@ describe('chemins dans la configuration', () => {
   });
 
   it('fusionne une valeur objet au lieu de remplacer', () => {
-    const next = setAtPath(defaultConfig(), 'dial', { finish: 'iridescent-oil', color: '#2B2F3A' });
-    expect(next.dial.finish).toBe('iridescent-oil');
+    const next = setAtPath(defaultConfig(), 'dial', { material: 'oil', color: '#2B2F3A' });
+    expect(next.dial.material).toBe('oil');
     expect(next.dial.chapterRing).toBe('railroad');
   });
 
   it('reconnaît une variante objet par inclusion', () => {
     const config = defaultConfig();
-    expect(matchesValue(getAtPath(config, 'dial'), { finish: 'matte', color: '#111317' })).toBe(
+    expect(matchesValue(getAtPath(config, 'dial'), { texture: 'plain', color: '#111317' })).toBe(
       true,
     );
     expect(matchesValue(getAtPath(config, 'dial'), { finish: 'matte', color: '#FFFFFF' })).toBe(
@@ -114,7 +116,8 @@ describe('sélection ↔ configuration', () => {
     const selection = selectionFromConfig(catalog, config);
     expect(selection['hands']).toBe(4);
     expect(selection['case-size']).toBe(12);
-    expect(selection['dial-finish']).toBe(0); // mat
+    expect(selection['dial-material']).toBe(0); // métal coloré
+    expect(selection['dial-texture']).toBe(0); // uni
     expect(selection['dial-color']).toBe(0); // noir
     expect(selection['seconds']).toBe(1); // à contrepoids
   });

@@ -4,7 +4,6 @@ import { parseCatalog } from '../catalog/load';
 import { defaultConfig } from './defaults';
 import {
   colorChoice,
-  HAND_FINISHES,
   hexToHsv,
   hsvToHex,
   normalizeHex,
@@ -12,6 +11,7 @@ import {
   withColorChoice,
 } from './colors';
 import { decodeConfigHash, encodeConfigHash } from './url';
+import { METAL_SHADE_COLORS, METAL_SHADES } from './metals';
 
 describe('free colours', () => {
   it('normalizes six- and three-digit codes, rejects malformed input', () => {
@@ -38,15 +38,21 @@ describe('free colours', () => {
   });
   it('edits only the selected piece and preserves its neighbours', () => {
     const config = defaultConfig();
-    const dial = withColorChoice(config, 'dial', { color: '#123ABC', finish: 'lacquer' });
+    const dial = withColorChoice(config, 'dial', { color: '#123ABC' });
     expect(dial.hands).toBe(config.hands);
     expect(config.dial.color).toBe('#111317');
-    const hands = withColorChoice(dial, 'hands', { color: '#C92750', finish: 'lacquer' });
+    const hands = withColorChoice(dial, 'hands', {
+      color: '#C92750',
+      handSurface: { material: 'lacquer', metal: 'steel' },
+    });
     expect(hands.dial).toBe(dial.dial);
     expect(hands.hands.second).toBe(config.hands.second);
-    const seconds = withColorChoice(hands, 'seconds', { color: 'match', finish: '' });
+    const seconds = withColorChoice(hands, 'seconds', { color: 'match' });
     expect(targetColor(seconds, 'seconds')).toBe('#C92750');
-    expect(colorChoice(seconds, 'hands')).toMatchObject({ color: '#C92750', finish: 'lacquer' });
+    expect(colorChoice(seconds, 'hands')).toMatchObject({
+      color: '#C92750',
+      handSurface: { material: 'lacquer', metal: 'steel' },
+    });
   });
   it('numerals follow the print ink until a tint is chosen, and can return to it', () => {
     const config = defaultConfig();
@@ -57,17 +63,16 @@ describe('free colours', () => {
     expect(targetColor({ ...config, dial: { ...config.dial, color: '#EAE6DC' } }, 'numerals')).toBe(
       '#1B1F27',
     );
-    const gold = withColorChoice(config, 'numerals', { color: '#C9A24A', finish: 'print' });
+    const gold = withColorChoice(config, 'numerals', { color: '#C9A24A' });
     expect(gold.dial.indices.numeralColor).toBe('#C9A24A');
     expect(targetColor(gold, 'numerals')).toBe('#C9A24A');
     expect(gold.dial.color).toBe(config.dial.color);
-    const back = withColorChoice(gold, 'numerals', { color: 'match', finish: 'print' });
+    const back = withColorChoice(gold, 'numerals', { color: 'match' });
     expect(back.dial.indices.numeralColor).toBe('match');
     // The same panel carries the size and position sliders.
     expect(colorChoice(config, 'numerals').layout).toEqual({ size: 1, radius: 1 });
     const moved = withColorChoice(config, 'numerals', {
       color: 'match',
-      finish: 'print',
       layout: { size: 1.4, radius: 0.7 },
     });
     expect(moved.dial.indices).toMatchObject({ numeralSize: 1.4, numeralRadius: 0.7 });
@@ -75,7 +80,6 @@ describe('free colours', () => {
     // Index controls remain independent of numeral and dial colors.
     const indices = withColorChoice(config, 'indices', {
       color: '#D7262E',
-      finish: config.dial.indices.finish,
       layout: { size: 1.2, width: 0.7, radius: 0.8 },
     });
     expect(indices.dial.indices).toMatchObject({
@@ -91,14 +95,20 @@ describe('free colours', () => {
     const catalog = parseCatalog(rawCatalog);
     expect(decodeConfigHash('#v1.e30', catalog).config.hands.color).toBe('#E8EBF0');
     expect(encodeConfigHash(defaultConfig())).toBe('#2');
-    for (const finish of HAND_FINISHES) {
+    const surfaces = [
+      ...METAL_SHADES.map((metal) => ({ material: 'metal' as const, metal })),
+      { material: 'lacquer' as const, metal: 'steel' as const },
+    ];
+    for (const handSurface of surfaces) {
       const config = withColorChoice(defaultConfig(), 'hands', {
         color: '#A17FC3',
-        finish: finish.id,
+        handSurface,
       });
       config.hands.second.color = 'match';
       expect(decodeConfigHash(encodeConfigHash(config), catalog)).toEqual({ config, notice: '' });
-      if (finish.color) expect(targetColor(config, 'seconds')).toBe(finish.color);
+      expect(targetColor(config, 'seconds')).toBe(
+        handSurface.material === 'lacquer' ? '#A17FC3' : METAL_SHADE_COLORS[handSurface.metal],
+      );
     }
   });
 
@@ -107,9 +117,9 @@ describe('free colours', () => {
     const config = defaultConfig();
     expect(colorChoice(config, 'chapterRing').color).toBe('match');
     expect(targetColor(config, 'chapterRing')).toBe('#F2F1EC');
-    const light = withColorChoice(config, 'dial', { color: '#FFFFFF', finish: '' });
+    const light = withColorChoice(config, 'dial', { color: '#FFFFFF' });
     expect(targetColor(light, 'chapterRing')).toBe('#1B1F27');
-    const next = withColorChoice(light, 'chapterRing', { color: '#C92750', finish: 'print' });
+    const next = withColorChoice(light, 'chapterRing', { color: '#C92750' });
     expect(targetColor(next, 'chapterRing')).toBe('#C92750');
     expect(next.dial.indices).toBe(light.dial.indices);
     expect(next.dial.text).toBe(light.dial.text);
@@ -118,7 +128,7 @@ describe('free colours', () => {
     expect(decodeConfigHash(encodeConfigHash(next), catalog)).toEqual({ config: next, notice: '' });
     expect(decodeConfigHash('#v1.e30', catalog).config.dial.chapterRingColor).toBe('match');
     expect(decodeConfigHash('#2', catalog).config.dial.chapterRingColor).toBe('match');
-    const automatic = withColorChoice(next, 'chapterRing', { color: 'match', finish: 'print' });
+    const automatic = withColorChoice(next, 'chapterRing', { color: 'match' });
     expect(targetColor(automatic, 'chapterRing')).toBe('#1B1F27');
   });
 });

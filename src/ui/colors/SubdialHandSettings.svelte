@@ -8,7 +8,9 @@
   } from '../../core/config/subdial-hand';
   import { handColor } from '../../core/config/colors';
   import ChoiceCarousel from '../kit/ChoiceCarousel.svelte';
-  import ColorField, { CUSTOM } from './ColorField.svelte';
+  import { CUSTOM } from './ColorField.svelte';
+  import TintRow from './TintRow.svelte';
+  import SettingGroup from '../kit/SettingGroup.svelte';
   import { PART_SETTINGS } from './part-settings';
   import { DETAIL_SETTINGS } from './detail-settings';
   import { SUBDIAL_HAND_LABELS } from './subdial-hand-labels';
@@ -88,19 +90,19 @@
     {/snippet}
   </ChoiceCarousel>
   {#if hand.style !== 'none'}
-    <ColorField
-      label={reserve ? DETAIL_SETTINGS[i18n.locale].hand : m.color}
-      {presets}
-      {oncommit}
-      modes={[
-        { value: 'match', label: t().colors.matchHands },
-        { value: CUSTOM, label: t().colors.custom },
-      ]}
-      mode={hand.color === 'match' ? 'match' : CUSTOM}
-      onmode={(mode) => patch({ color: mode === 'match' ? 'match' : handColor(config) })}
-      value={hand.color === 'match' ? handColor(config) : hand.color}
-      onchange={(color) => patch({ color })}
-    />
+    <SettingGroup>
+      <TintRow
+        label={reserve ? DETAIL_SETTINGS[i18n.locale].hand : m.color}
+        value={hand.color === 'match' ? handColor(config) : hand.color}
+        source={hand.color === 'match' ? 'match' : CUSTOM}
+        sources={[{ value: 'match', label: t().settings.sources.hands }]}
+        onsource={(mode) => patch({ color: mode === 'match' ? 'match' : handColor(config) })}
+        metal={config.hands.material === 'metal'}
+        {presets}
+        onchange={(color) => patch({ color })}
+        {oncommit}
+      />
+    </SettingGroup>
   {/if}
 </section>
 
@@ -109,8 +111,7 @@
     display: grid;
     gap: 17px;
     margin: 20px 0;
-    border-top: 1px solid var(--control-line);
-    padding-top: 18px;
+    padding-top: 4px;
     min-width: 0;
   }
   h3 {

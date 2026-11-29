@@ -1,0 +1,321 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`applied-black : matériau des index 1`] = `
+{
+  "clearcoat": 0,
+  "clearcoatRoughness": 0.12,
+  "color": "292e35",
+  "metalness": 1,
+  "roughness": 0.25,
+  "type": "MeshPhysicalMaterial",
+}
+`;
+
+exports[`applied-blued : matériau des index 1`] = `
+{
+  "clearcoat": 0,
+  "clearcoatRoughness": 0.12,
+  "color": "253f79",
+  "metalness": 1,
+  "roughness": 0.25,
+  "type": "MeshPhysicalMaterial",
+}
+`;
+
+exports[`applied-gold : matériau des index 1`] = `
+{
+  "clearcoat": 0,
+  "clearcoatRoughness": 0.12,
+  "color": "e6c068",
+  "metalness": 1,
+  "roughness": 0.25,
+  "type": "MeshPhysicalMaterial",
+}
+`;
+
+exports[`applied-lacquer : matériau des index 1`] = `
+{
+  "clearcoat": 1,
+  "clearcoatRoughness": 0.12,
+  "color": "2f6bd8",
+  "metalness": 0.05,
+  "roughness": 0.25,
+  "type": "MeshPhysicalMaterial",
+}
+`;
+
+exports[`applied-polished : matériau des index 1`] = `
+{
+  "clearcoat": 0,
+  "clearcoatRoughness": 0,
+  "color": "c9ced6",
+  "metalness": 1,
+  "roughness": 0.27,
+  "type": "MeshPhysicalMaterial",
+}
+`;
+
+exports[`black : matériau des aiguilles 1`] = `
+{
+  "aperçu · edge": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "292e35",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · face": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "292e35",
+    "metalness": 1,
+    "roughness": 0.25,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · plain": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "292e35",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · edge": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "292e35",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · face": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "292e35",
+    "metalness": 1,
+    "roughness": 0.25,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · plain": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "292e35",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+}
+`;
+
+exports[`blued : matériau des aiguilles 1`] = `
+{
+  "aperçu · edge": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "253f79",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · face": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "253f79",
+    "metalness": 1,
+    "roughness": 0.25,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · plain": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "253f79",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · edge": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "253f79",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · face": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "253f79",
+    "metalness": 1,
+    "roughness": 0.25,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · plain": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "253f79",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+}
+`;
+
+exports[`gold : matériau des aiguilles 1`] = `
+{
+  "aperçu · edge": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "e6c068",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · face": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "e6c068",
+    "metalness": 1,
+    "roughness": 0.25,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · plain": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "e6c068",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · edge": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "e6c068",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · face": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "e6c068",
+    "metalness": 1,
+    "roughness": 0.25,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · plain": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0.12,
+    "color": "e6c068",
+    "metalness": 1,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+}
+`;
+
+exports[`lacquer : matériau des aiguilles 1`] = `
+{
+  "aperçu · edge": {
+    "clearcoat": 1,
+    "clearcoatRoughness": 0.12,
+    "color": "b83d91",
+    "metalness": 0.05,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · face": {
+    "clearcoat": 1,
+    "clearcoatRoughness": 0.12,
+    "color": "b83d91",
+    "metalness": 0.05,
+    "roughness": 0.25,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · plain": {
+    "clearcoat": 1,
+    "clearcoatRoughness": 0.12,
+    "color": "b83d91",
+    "metalness": 0.05,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · edge": {
+    "clearcoat": 1,
+    "clearcoatRoughness": 0.12,
+    "color": "b83d91",
+    "metalness": 0.05,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · face": {
+    "clearcoat": 1,
+    "clearcoatRoughness": 0.12,
+    "color": "b83d91",
+    "metalness": 0.05,
+    "roughness": 0.25,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · plain": {
+    "clearcoat": 1,
+    "clearcoatRoughness": 0.12,
+    "color": "b83d91",
+    "metalness": 0.05,
+    "roughness": 0.12,
+    "type": "MeshPhysicalMaterial",
+  },
+}
+`;
+
+exports[`steel : matériau des aiguilles 1`] = `
+{
+  "aperçu · edge": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0,
+    "color": "c9ced6",
+    "metalness": 1,
+    "roughness": 0.14,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · face": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0,
+    "color": "c9ced6",
+    "metalness": 1,
+    "roughness": 0.14,
+    "type": "MeshPhysicalMaterial",
+  },
+  "aperçu · plain": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0,
+    "color": "c9ced6",
+    "metalness": 1,
+    "roughness": 0.14,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · edge": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0,
+    "color": "c9ced6",
+    "metalness": 1,
+    "roughness": 0.1,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · face": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0,
+    "color": "c9ced6",
+    "metalness": 1,
+    "roughness": 0.27,
+    "type": "MeshPhysicalMaterial",
+  },
+  "raffiné · plain": {
+    "clearcoat": 0,
+    "clearcoatRoughness": 0,
+    "color": "c9ced6",
+    "metalness": 1,
+    "roughness": 0.14,
+    "type": "MeshPhysicalMaterial",
+  },
+}
+`;

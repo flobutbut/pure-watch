@@ -43,9 +43,9 @@ describe('visibilité des lignes', () => {
       visibleRows(catalog.rows, c).some((r) => r.id === 'dial-color');
     expect(catalog.rows.some((r) => r.id === 'dial-color')).toBe(true);
     expect(has(config)).toBe(false);
-    expect(has(setAtPath(config, 'dial.finish', 'iridescent-pearl'))).toBe(false);
-    expect(has(setAtPath(config, 'dial.finish', 'iridescent-oil'))).toBe(false);
-    expect(has(setAtPath(config, 'dial.finish', 'sunburst'))).toBe(false);
+    expect(has(setAtPath(config, 'dial.material', 'mother-of-pearl'))).toBe(false);
+    expect(has(setAtPath(config, 'dial.material', 'oil'))).toBe(false);
+    expect(has(setAtPath(config, 'dial.texture', 'sunburst'))).toBe(false);
     expect(visibleRows(catalog.rows, config).some((r) => r.id === 'seconds-color')).toBe(false);
   });
 
@@ -61,8 +61,8 @@ describe('visibilité des lignes', () => {
 
   it('combine les conditions', () => {
     const config = defaultConfig();
-    expect(evaluate({ path: 'dial.finish', equals: 'matte' }, config)).toBe(true);
-    expect(evaluate({ path: 'dial.finish', in: ['sunburst', 'fume'] }, config)).toBe(false);
+    expect(evaluate({ path: 'dial.texture', equals: 'plain' }, config)).toBe(true);
+    expect(evaluate({ path: 'dial.texture', in: ['sunburst', 'grained'] }, config)).toBe(false);
     expect(
       evaluate(
         {

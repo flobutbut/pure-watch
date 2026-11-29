@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { linkPayload } from './link';
+import { openRow } from './hex';
 test.setTimeout(90_000);
 const link = (data: object) => '/#v1.' + Buffer.from(JSON.stringify(data)).toString('base64url');
 const payload = (page: Page) => linkPayload(page.url());
@@ -105,6 +106,7 @@ test('la lunette garde ses paramètres indépendants et masque la forme pendant 
     .click();
   await page.getByRole('slider', { name: 'Largeur de la lunette', exact: true }).press('End');
   await page.getByRole('slider', { name: 'Hauteur de la lunette', exact: true }).press('End');
+  await openRow(page, 'Finition de la lunette');
   await page
     .getByRole('group', { name: 'Finition de la lunette', exact: true })
     .getByRole('button', { name: 'Polie', exact: true })
@@ -129,6 +131,7 @@ test('la lunette garde ses paramètres indépendants et masque la forme pendant 
   await page
     .getByRole('slider', { name: 'Largeur de la lunette', exact: true })
     .press('ArrowRight');
+  await openRow(page, 'Finition de la lunette');
   await page
     .getByRole('group', { name: 'Finition de la lunette', exact: true })
     .getByRole('button', { name: 'Polie', exact: true })

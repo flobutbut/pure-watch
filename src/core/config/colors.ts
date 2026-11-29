@@ -3,12 +3,13 @@ import { rehautColor } from './rehaut';
 import { normalizeNumerals, numeralSystem, type NumeralSystem } from './numerals';
 import { lumeChoice, withLume, type LumeChoice } from './lume';
 import { strapSettings } from './strap';
-import type { HexColor, StrapConfig, WatchConfig } from './types';
+import type { HexColor, RehautConfig, StrapConfig, WatchConfig } from './types';
 import { handAdjustment, type HandLayout } from './hands';
 import { bezelLayout, type BezelLayout } from './bezel';
 import { lugJoin, type LugJoin } from './lugs';
 import { cleanDetails, type WatchDetails } from './details';
 import { subdialAppearance, reserveAppearance, ringAppearance } from './subdials';
+import { METAL_SHADES, metalShadeColor } from './metals';
 
 /** Pièces réglées dans le panneau latéral. */
 export type ColorTarget =
@@ -41,7 +42,14 @@ export interface ColorChoice {
   handLayout?: HandLayout;
   bezelLayout?: BezelLayout;
   color: HexColor | 'match';
-  finish: string;
+  /** Réhaut : comme le cadran, matière du boîtier ou couleur libre. */
+  rehautFinish?: RehautConfig['finish'];
+  /** Cadran : matière, texture, brillance et texte, réglés dans le même panneau que sa couleur. */
+  dialSurface?: Pick<WatchConfig['dial'], 'material' | 'texture' | 'gloss' | 'text'>;
+  /** Aiguilles : métal (teinte du nuancier) ou laque, réglés dans leur panneau. */
+  handSurface?: Pick<WatchConfig['hands'], 'material' | 'metal'>;
+  /** Index : métal appliqué (teinte du nuancier), laque appliquée ou impression. */
+  indexSurface?: IndexSurface;
   /**
    * Chiffres et index : le même panneau règle aussi leur taille et leur distance au centre.
    * Pour les index, `size` est la longueur et `width` la largeur, réglées séparément.
@@ -57,28 +65,31 @@ export const NUMERAL_RADIUS_RANGE = { min: 0.6, max: 1.1 } as const;
 export const INDEX_LENGTH_RANGE = { min: 0.6, max: 1.6 } as const;
 export const INDEX_WIDTH_RANGE = { min: 0.6, max: 1.8 } as const;
 export const INDEX_RADIUS_RANGE = { min: 0.6, max: 1.1 } as const;
-export const HAND_FINISHES = [
-  { id: 'polished', name: 'Acier', color: '#E8EBF0' },
-  { id: 'gold', name: 'Or', color: '#D3AA54' },
-  { id: 'blued', name: 'Acier bleui', color: '#253F79' },
-  { id: 'black', name: 'Noir', color: '#292E35' },
-  { id: 'lacquer', name: 'Laqué', color: null },
-] as const;
+/** Matières des index : métal appliqué, laque appliquée, ou impression. */
+export const INDEX_MATERIALS = ['metal', 'lacquer', 'print'] as const;
 
-export const INDEX_FINISHES = [
-  { id: 'applied-polished', color: '#E8EBF0', name: 'polished' },
-  { id: 'applied-gold', color: '#D3AA54', name: 'gold' },
-  { id: 'applied-blued', color: '#253F79', name: 'blued' },
-  { id: 'applied-black', color: '#292E35', name: 'black' },
-  { id: 'applied-lacquer', color: null, name: 'lacquer' },
-  { id: 'printed', color: null, name: 'printed' },
-] as const;
+/**
+ * Aspect d'un index en un seul choix (réglage heure par heure, repères horaires) : une teinte
+ * du nuancier pour le métal appliqué, ou la laque, ou l'impression.
+ */
+export const INDEX_ASPECTS = [...METAL_SHADES, 'lacquer', 'print'] as const;
+export type IndexAspect = (typeof INDEX_ASPECTS)[number];
+
+type IndexSurface = Pick<WatchConfig['dial']['indices'], 'material' | 'metal'>;
+
+export function indexAspect(indices: IndexSurface): IndexAspect {
+  return indices.material === 'metal' ? indices.metal : indices.material;
+}
+
+export function aspectSurface(aspect: IndexAspect): Partial<IndexSurface> {
+  return aspect === 'lacquer' || aspect === 'print'
+    ? { material: aspect }
+    : { material: 'metal', metal: aspect };
+}
 
 export function indexColor(config: WatchConfig): HexColor {
-  return (
-    INDEX_FINISHES.find((f) => f.id === config.dial.indices.finish)?.color ??
-    config.dial.indices.color
-  );
+  const { material, metal, color } = config.dial.indices;
+  return material === 'metal' ? metalShadeColor(metal) : color;
 }
 
 export function normalizeHex(value: string): HexColor | null {
@@ -92,8 +103,17 @@ export function normalizeHex(value: string): HexColor | null {
 }
 
 export function handColor(config: WatchConfig): HexColor {
-  if (config.hands.finish === 'lacquer') return config.hands.color;
-  return HAND_FINISHES.find((f) => f.id === config.hands.finish)?.color ?? '#E8EBF0';
+  if (config.hands.material === 'lacquer') return config.hands.color;
+  return metalShadeColor(config.hands.metal);
+}
+
+/** Matière d'aiguille équivalente à un index appliqué (même matériau 3D). */
+export function indexHandSurface(
+  indices: IndexSurface,
+): Pick<WatchConfig['hands'], 'material' | 'metal'> {
+  return indices.material === 'lacquer'
+    ? { material: 'lacquer', metal: 'steel' }
+    : { material: 'metal', metal: indices.metal };
 }
 
 export function colorChoice(config: WatchConfig, target: ColorTarget): ColorChoice {
@@ -104,39 +124,33 @@ export function colorChoice(config: WatchConfig, target: ColorTarget): ColorChoi
 }
 
 function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice {
-  if (target === 'markers') return { color: 'match', finish: '', markers: config.dial.indices };
-  if (target === 'strap')
-    return { color: config.strap.color, finish: '', strap: strapSettings(config) };
+  if (target === 'markers') return { color: 'match', markers: config.dial.indices };
+  if (target === 'strap') return { color: config.strap.color, strap: strapSettings(config) };
   // La date n'a pas de couleur propre : son panneau règle le guichet et le disque.
-  if (target === 'date') return { color: 'match', finish: '', cyclops: config.crystal.cyclops };
-  if (target === 'subdials')
-    return { color: config.details?.subdials?.color ?? 'match', finish: '' };
-  if (target === 'powerReserve')
-    return { color: config.details?.reserve?.color ?? 'match', finish: '' };
-  if (target === 'ring') return { color: config.details?.ring?.color ?? 'match', finish: '' };
+  if (target === 'date') return { color: 'match', cyclops: config.crystal.cyclops };
+  if (target === 'subdials') return { color: config.details?.subdials?.color ?? 'match' };
+  if (target === 'powerReserve') return { color: config.details?.reserve?.color ?? 'match' };
+  if (target === 'ring') return { color: config.details?.ring?.color ?? 'match' };
   if (target === 'chapterRing')
     return {
       color: config.dial.chapterRingColor,
-      finish: 'print',
       graduationStyle: config.dial.chapterRing,
     };
-  if (target === 'rehautScale')
-    return { color: 'match', finish: '', graduationStyle: config.rehaut.scale };
+  if (target === 'rehautScale') return { color: 'match', graduationStyle: config.rehaut.scale };
   if (target === 'lugs')
-    return { color: targetColor(config, target) as HexColor, finish: '', lugJoin: lugJoin(config) };
-  if (target === 'bezel')
-    return { color: config.bezel.color, finish: 'ceramic', bezelLayout: bezelLayout(config) };
+    return { color: targetColor(config, target) as HexColor, lugJoin: lugJoin(config) };
+  if (target === 'bezel') return { color: config.bezel.color, bezelLayout: bezelLayout(config) };
   if (target === 'rehaut')
     return {
       color: config.rehaut.color,
-      finish: config.rehaut.finish,
+      rehautFinish: config.rehaut.finish,
       graduationStyle: config.rehaut.scale,
       rehautProfile: config.rehaut.profile,
     };
   if (target === 'indices')
     return {
       color: config.dial.indices.color,
-      finish: config.dial.indices.finish,
+      indexSurface: { material: config.dial.indices.material, metal: config.dial.indices.metal },
       lume: lumeChoice(config.dial.indices),
       layout: {
         size: config.dial.indices.indexLength,
@@ -147,7 +161,6 @@ function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice 
   if (target === 'numerals')
     return {
       color: config.dial.indices.numeralColor,
-      finish: 'print',
       numeralSystem: numeralSystem(config.dial.indices),
       layout: { size: config.dial.indices.numeralSize, radius: config.dial.indices.numeralRadius },
     };
@@ -158,9 +171,19 @@ function baseColorChoice(config: WatchConfig, target: ColorTarget): ColorChoice 
         : target === 'hands'
           ? config.hands.color
           : config.hands.second.color,
-    finish: config.hands.finish,
+    ...(target === 'dial'
+      ? {
+          dialSurface: {
+            material: config.dial.material,
+            texture: config.dial.texture,
+            gloss: config.dial.gloss,
+            text: config.dial.text,
+          },
+        }
+      : {}),
     ...(target === 'hands'
       ? {
+          handSurface: { material: config.hands.material, metal: config.hands.metal },
           lume: lumeChoice(config.hands),
           handLayout: {
             hour: handAdjustment(config.hands, 'hour'),
@@ -246,7 +269,7 @@ function withBaseColorChoice(
         ...config.rehaut,
         profile: choice.rehautProfile ?? config.rehaut.profile,
         scale: choice.graduationStyle ?? config.rehaut.scale,
-        finish: choice.finish,
+        finish: choice.rehautFinish ?? config.rehaut.finish,
         color: choice.color === 'match' ? config.rehaut.color : choice.color,
       },
     };
@@ -256,7 +279,7 @@ function withBaseColorChoice(
       hands: {
         ...config.hands,
         ...choice.handLayout,
-        finish: choice.finish,
+        ...choice.handSurface,
         color: choice.color === 'match' ? config.hands.color : choice.color,
         ...withLume(choice.lume),
       },
@@ -268,7 +291,7 @@ function withBaseColorChoice(
         ...config.dial,
         indices: {
           ...config.dial.indices,
-          finish: choice.finish,
+          ...choice.indexSurface,
           color: choice.color === 'match' ? config.dial.indices.color : choice.color,
           ...withLume(choice.lume),
           ...(choice.layout
@@ -300,6 +323,15 @@ function withBaseColorChoice(
     return {
       ...config,
       hands: { ...config.hands, second: { ...config.hands.second, color: choice.color } },
+    };
+  if (target === 'dial')
+    return {
+      ...config,
+      dial: {
+        ...config.dial,
+        ...choice.dialSurface,
+        color: choice.color === 'match' ? config.dial.color : choice.color,
+      },
     };
   if (choice.color === 'match') return config;
   return { ...config, dial: { ...config.dial, color: choice.color } };

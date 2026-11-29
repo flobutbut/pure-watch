@@ -30,7 +30,7 @@ try {
         const r = window.__cushionReview;
         r.config.case.shape = r.config.dial.shape = shape;
         r.config.dial.color = color;
-        r.config.dial.finish = 'matte';
+        Object.assign(r.config.dial, { material: 'metal', texture: 'plain', gloss: 'matte' });
         r.config.dial.indices.numerals = numerals;
         r.config.dial.indices.numeralFont = font;
         r.config.dial.indices.style = 'baton';
@@ -60,7 +60,7 @@ try {
   await page.evaluate(async () => {
     const r = window.__cushionReview;
     r.config.dial.color = '#EAE6DC';
-    r.config.dial.finish = 'sunburst';
+    Object.assign(r.config.dial, { material: 'metal', texture: 'sunburst', gloss: 'satin' });
     await r.setFinish('refined');
     r.setView('quarter');
     r.panes[1].model.layers.print.children[0].material.alphaToCoverage = false;

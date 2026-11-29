@@ -16,7 +16,8 @@ test('l’encre conserve son cœur opaque avec des contours lissés sur cadrans 
       async ({ color, font, chapter, target }) => {
         const review = window.__cushionReview;
         review.config.dial.color = color;
-        review.config.dial.finish = 'matte';
+        review.config.dial.texture = 'plain';
+        review.config.dial.gloss = 'matte';
         review.config.dial.chapterRing = chapter;
         review.config.dial.indices.numerals = 'all';
         review.config.dial.indices.numeralFont = font;

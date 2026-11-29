@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openRow } from './hex';
 
 /*
  * The preview (Space, Enter or a click on the watch): the 3D watch with the active row's settings beside it, following the
@@ -121,6 +122,7 @@ test('un réglage fait dans l’aperçu est gardé en changeant de ligne', async
   await row(page, 'seconds');
   await preview(page);
   await settingsOf(page, 'Couleur de la trotteuse', true);
+  await openRow(page, 'Couleur de la trotteuse', settings);
   const swatches = settings.getByRole('group', { name: 'Teintes proposées' }).getByRole('button');
   const target = swatches.nth(1);
   const name = (await target.getAttribute('aria-label'))!;
@@ -135,6 +137,7 @@ test('un réglage fait dans l’aperçu est gardé en changeant de ligne', async
   await expect.poll(() => page.url()).not.toBe(before);
   await page.keyboard.press('ArrowDown');
   await settingsOf(page, 'Couleur de la trotteuse', true);
+  await openRow(page, 'Couleur de la trotteuse', settings);
   await expect(settings.getByRole('button', { name, exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',

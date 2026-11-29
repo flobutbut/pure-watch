@@ -68,7 +68,16 @@ export function buildDial(
     ...(reserveCircleShape?.style === 'sunken' ? [circleOutline(reserveCircleShape)] : []),
   ];
   // Police de style éventuelle : chargée à la demande puis embarquée dans les SVG.
-  const fontCss = fontFaceCss(config.dial.indices.numeralFont);
+  // Every font the print uses: numerals, brand and second line.
+  const fontCss = Promise.all(
+    [
+      ...new Set([
+        config.dial.indices.numeralFont,
+        config.dial.text.brandFont,
+        config.dial.text.line2Font,
+      ]),
+    ].map(fontFaceCss),
+  ).then((faces) => faces.join(''));
   // Chiffres en matière (métal, vernis, luminescent) : sortis de l'impression, ils ont
   // leur propre calque. L'encre mate reste imprimée, comme toujours.
   const numerals = numeralMaterial(config);
@@ -90,6 +99,8 @@ export function buildDial(
         chapterRingDetails: config.details?.chapterRing,
         brand: config.dial.text.brand,
         line2: config.dial.text.line2,
+        brandFont: config.dial.text.brandFont,
+        line2Font: config.dial.text.line2Font,
         numerals: config.dial.indices.numerals,
         hourMarkers: config.details?.hourMarkers,
         numeralSystem: numeralSystem(config.dial.indices),
@@ -463,7 +474,7 @@ export function buildIndices(
   // Longueur dans l'axe du rayon (Y de la forme), largeur en travers (X).
   const { indexLength: length, indexWidth: width, indexRadius: factor } = config.dial.indices;
   const luminous = hasLume(config.dial.indices);
-  const printed = config.dial.indices.finish === 'printed';
+  const printed = config.dial.indices.material === 'print';
   const units = new Map<
     string,
     {
@@ -564,7 +575,7 @@ export function buildIndices(
   const material =
     printed && luminous
       ? lib.luminous(config.dial.indices)
-      : config.dial.indices.finish === 'applied-polished'
+      : config.dial.indices.material === 'metal' && config.dial.indices.metal === 'steel'
         ? lib.polishedSteel()
         : lib.indexMaterial(config);
   const base = new THREE.Mesh(merged, material);

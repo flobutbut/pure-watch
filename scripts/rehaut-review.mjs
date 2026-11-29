@@ -32,7 +32,7 @@ try {
       async ({ profile, scale, finish, color }) => {
         const r = window.__cushionReview;
         r.config.rehaut = { profile, scale, finish, color };
-        r.config.dial.finish = 'sunburst';
+        Object.assign(r.config.dial, { material: 'metal', texture: 'sunburst', gloss: 'satin' });
         r.config.dial.indices.numerals = 'cardinal';
         r.config.dial.indices.style = 'baton';
         r.config.dial.chapterRing = 'none';

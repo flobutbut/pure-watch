@@ -2,7 +2,12 @@
   import { dialPatternData, isDialPatternFinish } from '../../render3d/dial-patterns';
   import { ambienceFor } from '../ambience';
   import { effectiveDialColor } from '../../core/config/dial';
-  let { finish, color }: { finish: string; color: string } = $props();
+  /** `finish` est l'identifiant de rendu (`dialFinish`) ; `material` donne la teinte propre. */
+  let {
+    finish,
+    color,
+    material = 'metal',
+  }: { finish: string; color: string; material?: string } = $props();
   let canvas: HTMLCanvasElement;
   const ambience = $derived(ambienceFor({ finish, color }));
   $effect(() => {
@@ -12,7 +17,7 @@
     context.clearRect(0, 0, 64, 64);
     if (!isDialPatternFinish(finish)) return;
     const pixels = dialPatternData(finish, 8, 64);
-    const hex = effectiveDialColor({ finish, color });
+    const hex = effectiveDialColor({ material, color });
     const rgb = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
     const image = context.createImageData(64, 64);
     for (let i = 0; i < image.data.length; i += 4) {

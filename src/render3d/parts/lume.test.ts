@@ -134,7 +134,7 @@ describe('inserts lumineux construits en géométrie', () => {
   });
   it('l’impression est plate, la matière nocturne émet seule et les matériaux de jour restent inchangés', () => {
     const config = defaultConfig();
-    config.dial.indices.finish = 'printed';
+    config.dial.indices.material = 'print';
     const day = new MaterialLibrary();
     const night = new MaterialLibrary(true, true);
     const group = buildIndices(config, watchDimensions(config), day);

@@ -20,11 +20,13 @@ test('la forme précède la finition, suit les choix et se restaure par URL', as
   }
   const shared = page.url();
   expect(linkPayload(shared).aa).toBe(6);
-  // The dial size row sits between the shape and the finish.
+  // The dial size row sits between the shape and the material, then the texture.
   await page.keyboard.press('ArrowDown');
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-dial-size-open');
   await page.keyboard.press('ArrowDown');
-  await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-dial-finish-grained');
+  await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-dial-material-metal');
+  await page.keyboard.press('ArrowDown');
+  await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-dial-texture-grained');
   expect(page.url()).toBe(shared);
   await page.reload();
   await expect(grid).toHaveAttribute('aria-activedescendant', 'cell-hands-dauphine');

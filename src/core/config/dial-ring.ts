@@ -5,10 +5,8 @@
 import { effectiveDialColor } from './dial';
 import type { WatchConfig } from './types';
 
-/** Un seul anneau ; les trois formes d'avant restent lisibles dans les anciens liens. */
+/** Un seul anneau, réglé par ses deux bords. */
 export const RING_SHAPE = 'ring';
-export const LEGACY_RING_SHAPES = ['hours', 'outer', 'center'] as const;
-export const RING_SHAPES = [RING_SHAPE, ...LEGACY_RING_SHAPES] as const;
 export const RING_RELIEFS = ['flat', 'raised'] as const;
 export type RingRelief = (typeof RING_RELIEFS)[number];
 
@@ -22,30 +20,7 @@ export const RING_MIN_WIDTH = 0.01;
 /** Anneau ajouté depuis la grille : la bande qui porte les heures. */
 export const RING_DEFAULT = { inner: 0.69, outer: 0.95 } as const;
 
-/** Anciennes formes : diamètre extérieur et largeur, en part du rayon utile. */
-const LEGACY_PRESETS: Readonly<
-  Record<(typeof LEGACY_RING_SHAPES)[number], { diameter: number; width: number }>
-> = {
-  hours: { diameter: 0.95, width: 0.26 },
-  outer: { diameter: 1, width: 0.12 },
-  center: { diameter: 0.6, width: 1 },
-};
-
 const round = (n: number) => Math.round(n * 10000) / 10000;
-
-/**
- * Bords d'un anneau d'un ancien lien (forme, diamètre, largeur) : la montre reste la même.
- * Une largeur plus grande que le diamètre donnait un disque plein.
- */
-export function legacyRingEdges(
-  shape: (typeof LEGACY_RING_SHAPES)[number],
-  diameter?: number,
-  width?: number,
-): { inner: number; outer: number } {
-  const preset = LEGACY_PRESETS[shape];
-  const outer = diameter ?? preset.diameter;
-  return { inner: round(Math.max(0, outer - (width ?? preset.width))), outer };
-}
 
 /** Hauteur d'un anneau en relief (rapporté), en mm. */
 export const RING_RAISED_HEIGHT = 0.15;

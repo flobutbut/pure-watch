@@ -8,7 +8,9 @@
     withColorChoice,
     targetColor,
     normalizeHex,
-    INDEX_FINISHES,
+    INDEX_ASPECTS,
+    aspectSurface,
+    indexAspect,
     type ColorChoice,
   } from '../../core/config/colors';
   import { lumeChoice } from '../../core/config/lume';
@@ -21,11 +23,15 @@
   import SegmentedControl from '../kit/SegmentedControl.svelte';
   import Button from '../kit/Button.svelte';
   import DetailRange from './DetailRange.svelte';
-  import ColorField, { CUSTOM } from './ColorField.svelte';
+  import { CUSTOM } from './ColorField.svelte';
+  import TintRow from './TintRow.svelte';
+  import SettingGroup from '../kit/SettingGroup.svelte';
   import MaterialField from './MaterialField.svelte';
   import LumeControls from './LumeControls.svelte';
   import IndexOverrides from './IndexOverrides.svelte';
   import MarkerPreview from './MarkerPreview.svelte';
+  import { indexAspectLabel } from './index-aspects';
+  import { METAL_SHADE_COLORS } from '../../core/config/metals';
   let {
     config,
     settingsRows,
@@ -132,19 +138,16 @@
       onchange={(numerals) => onchange(indices, { ...details, numerals })}
     >
       {#snippet ink()}
-        <ColorField
-          label={t().colors.color}
+        <TintRow
+          label={t().material.inkColor}
           value={targetColor(config, 'numerals')}
-          {presets}
-          modes={[
-            { value: 'match', label: t().colors.dialInk },
-            { value: CUSTOM, label: t().colors.custom },
-          ]}
-          mode={indices.numeralColor === 'match' ? 'match' : CUSTOM}
-          onmode={(mode) =>
+          source={indices.numeralColor === 'match' ? 'match' : CUSTOM}
+          sources={[{ value: 'match', label: t().colors.dialInk }]}
+          onsource={(mode) =>
             patch({
               numeralColor: mode === 'match' ? 'match' : normalizeHex(numeralColor(config.dial))!,
             })}
+          {presets}
           onchange={(numeralColor) => patch({ numeralColor })}
           {oncommit}
         />
@@ -164,15 +167,17 @@
       {#snippet preview(value: string)}<MarkerPreview kind="index" {value} />{/snippet}
     </ChoiceCarousel>
     <div class="finishes" role="group" aria-label={t().lume.indexFinish}>
-      {#each INDEX_FINISHES as item (item.id)}
+      {#each INDEX_ASPECTS as aspect (aspect)}
         <Button
-          aria-pressed={indices.finish === item.id}
-          onclick={() => patch({ finish: item.id })}
+          aria-pressed={indexAspect(indices) === aspect}
+          onclick={() => patch(aspectSurface(aspect))}
         >
-          <span class="dot" style:background={item.color ?? indices.color}></span>{item.name ===
-          'printed'
-            ? t().lume.printed
-            : t().handFinish[item.name]}
+          <span
+            class={['dot', { metal: aspect !== 'lacquer' && aspect !== 'print' }]}
+            style:background={aspect === 'lacquer' || aspect === 'print'
+              ? indices.color
+              : METAL_SHADE_COLORS[aspect]}
+          ></span>{indexAspectLabel(aspect, i18n.locale)}
         </Button>
       {/each}
     </div>
@@ -197,14 +202,16 @@
       max={1.1}
       onchange={(indexRadius) => patch({ indexRadius })}
     />
-    {#if indices.finish === 'applied-lacquer' || (indices.finish === 'printed' && !indices.lume)}
-      <ColorField
-        label={t().colors.color}
-        value={indices.color}
-        {presets}
-        onchange={(color) => patch({ color })}
-        {oncommit}
-      />
+    {#if indices.material === 'lacquer' || (indices.material === 'print' && !indices.lume)}
+      <SettingGroup>
+        <TintRow
+          label={indices.material === 'lacquer' ? t().settings.rows.lacquer : t().settings.rows.ink}
+          value={indices.color}
+          {presets}
+          onchange={(color) => patch({ color })}
+          {oncommit}
+        />
+      </SettingGroup>
     {/if}
     <LumeControls
       value={lumeChoice(indices)}

@@ -3,8 +3,7 @@ import rawCatalog from '../../data/catalog.json';
 import { parseCatalog } from '../catalog/load';
 import { applyVariant } from '../nav/selection';
 import { defaultConfig } from './defaults';
-import { decodeLinkPayload, encodeLinkPayload } from './link-codec';
-import { normalizeDialFinish } from './dial';
+import { decodeLinkPayload } from './link-codec';
 import { cleanDetails, detailsSchema } from './details';
 import { colorChoice, targetColor, withColorChoice, type ColorTarget } from './colors';
 import { getAtPath, setAtPath } from './path';
@@ -40,30 +39,25 @@ describe('versioned watch links', () => {
       encodeConfigHash(withColorChoice(base, 'chapterRing', colorChoice(base, 'chapterRing'))),
     ).toBe(encodeConfigHash(base));
   });
-  it('retires the fumé choice while preserving v1 and v2 links and their independent effects', () => {
-    expect(
-      catalog.rows.find((r) => r.id === 'dial-finish')!.variants.some((v) => v.value === 'fume'),
-    ).toBe(false);
-    for (const w of [9, 'fume'])
-      for (const link of [hash({ w, x: '#123ABC' }), encodeLinkPayload({ w, x: '#123ABC' })]) {
-        const loaded = decodeConfigHash(link, catalog);
-        expect(loaded.notice).toBe('');
-        expect(loaded.config.dial).toMatchObject({ finish: 'sunburst', color: '#123ABC' });
-        expect(loaded.config.details?.dial).toEqual({ fume: 1, legacyFume: true });
-        expect(decodeConfigHash(encodeConfigHash(loaded.config), catalog)).toEqual(loaded);
-        expect(decodeLinkPayload(encodeConfigHash(loaded.config))!.w).toBe(2);
-      }
+  it('carries the dial material, texture and gloss, and drops what they replaced', () => {
+    expect(catalog.rows.some((r) => r.id === 'dial-finish')).toBe(false);
     const config = defaultConfig();
-    config.dial.finish = 'fume';
-    config.details = { dial: { fume: 0.35, edgeColor: '#172C3B' }, rehaut: { ink: '#F2F0EA' } };
-    const migrated = normalizeDialFinish(config);
-    expect(migrated.details).toEqual({
-      dial: { fume: 0.35, edgeColor: '#172C3B', legacyFume: true },
-      rehaut: { ink: '#F2F0EA' },
-    });
-    expect(config.dial.finish).toBe('fume');
-    expect(normalizeDialFinish(migrated)).toBe(migrated);
+    Object.assign(config.dial, { material: 'oil', texture: 'guilloche-rice', gloss: 'gloss' });
+    const loaded = decodeConfigHash(encodeConfigHash(config), catalog);
+    expect(loaded).toEqual({ config, notice: '' });
+    expect(decodeLinkPayload(encodeConfigHash(config))).toMatchObject({ v: 8, w: 25, bk: 3 });
+    // Retired single finishes are not read any more: the link opens with an adjustment.
+    expect(decodeConfigHash(hash({ w: 'lacquer' }), catalog).notice).toBe('adjusted');
   });
+  it('carries the brand and second-line fonts with the numeral font tokens', () => {
+    const config = defaultConfig();
+    config.dial.text = { ...config.dial.text, brand: 'ÉPURE', brandFont: 'lapidary' };
+    config.dial.text.line2Font = 'serif';
+    expect(decodeLinkPayload(encodeConfigHash(config))).toMatchObject({ bq: 8, br: 4 });
+    expect(decodeConfigHash(encodeConfigHash(config), catalog)).toEqual({ config, notice: '' });
+    expect(decodeLinkPayload(encodeConfigHash(defaultConfig()))).not.toHaveProperty('bq');
+  });
+
   it('retains the ring position, scale and insert colour without changing old links', () => {
     expect(decodeConfigHash('#v1.e30', catalog).config.bezel.angleDeg).toBe(0);
     const config = defaultConfig();
@@ -112,7 +106,7 @@ describe('versioned watch links', () => {
 
   it('retains Unicode, custom colors, hidden settings, bits and complications', () => {
     const config = blackTonneauPilot();
-    config.case.finish = 'pvd-black'; // Hidden while ceramic is selected.
+    config.case.treatment = 'pvd-black'; // Hidden while ceramic is selected.
     config.style = 'custom';
     config.movement = 'quartz';
     config.crown.guard = true;
@@ -125,13 +119,13 @@ describe('versioned watch links', () => {
     config.bezel.pip = 'triangle';
     config.crystal.coating = 'ar-blue';
     config.crystal.cyclops = true;
-    config.dial.material = 'wood';
+    config.dial.material = 'mother-of-pearl';
     config.dial.color = '#123abc';
     config.dial.pattern = 'circles';
-    config.dial.indices.finish = 'printed';
+    config.dial.indices.material = 'print';
     config.dial.indices.lume = 'c3';
     config.dial.text = { brand: 'Épure 東京 ⌚', line2: 'Série n° 01 — été', position: '6h' };
-    config.hands.finish = 'blued';
+    config.hands.metal = 'blued';
     config.hands.lume = 'c1';
     config.hands.lumeColor = '#F0F0E8';
     config.hands.second.color = 'match';
@@ -224,13 +218,6 @@ describe('versioned watch links', () => {
       indexWidth: 1,
       indexRadius: 1,
     });
-    // Before the split, one index size scaled both directions: it still does.
-    const legacy = decodeConfigHash(hash({ am: 1.3 }), catalog);
-    expect(legacy.notice).toBe('');
-    expect(legacy.config.dial.indices).toMatchObject({ indexLength: 1.3, indexWidth: 1.3 });
-    const payload = decodeLinkPayload(encodeConfigHash(legacy.config));
-    expect(payload).toMatchObject({ bc: 1.3, bd: 1.3 });
-    expect(payload).not.toHaveProperty('am');
   });
 
   it('defaults invalid fields independently and ignores unknown keys', () => {

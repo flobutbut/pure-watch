@@ -13,9 +13,18 @@ import {
   type DialPatternFinish,
 } from './dial-patterns';
 import { isBlackTonneau } from '../core/config/instrument';
-import { effectiveDialColor, hasIntrinsicColor } from '../core/config/dial';
+import { effectiveDialColor } from '../core/config/dial';
+import {
+  REFERENCE_GLOSS,
+  dialFinish,
+  dialGloss,
+  hasOwnSurface,
+  isDialTexture,
+  type DialGloss,
+} from '../core/config/dial-finishes';
 import { dialSurface } from '../core/config/details';
-import { indexColor } from '../core/config/colors';
+import { indexColor, indexHandSurface } from '../core/config/colors';
+import { METAL_SHADE_COLORS, metalShadeColor } from '../core/config/metals';
 import { lumeChoice, lumePigment } from '../core/config/lume';
 import type { WatchConfig } from '../core/config/types';
 import type { ResolvedMaterial } from '../core/config/material';
@@ -80,9 +89,8 @@ function lookFor(finish: string, surface: MetalSurface): Look {
     case 'brushed':
       return surface === 'jewel' ? 'polished' : surface === 'satin' ? 'satin' : 'brushed';
     case 'sandblasted':
-    case 'patina':
       return 'matte';
-    default: // mixte, PVD : grandes surfaces brossées, chanfreins et couronne polis
+    default: // mixte : grandes surfaces brossées, chanfreins et couronne polis
       return surface === 'jewel' ? 'polished' : surface;
   }
 }
@@ -114,6 +122,35 @@ function polishedTransmission(material: THREE.MeshPhysicalMaterial): THREE.MeshP
   return material;
 }
 
+/** Rugosité moyenne visée par chaque niveau de brillance (correspondance-finitions-cadran.md). */
+const GLOSS_ROUGHNESS: Readonly<Record<DialGloss, number>> = {
+  matte: 0.72,
+  satin: 0.36,
+  gloss: 0.14,
+};
+/** Rugosité moyenne de la carte du grainé, comme celles des motifs (DIAL_PATTERN_SETTINGS). */
+const GRAINED_ROUGHNESS = 0.6;
+
+/**
+ * Brillance d'une surface de cadran. Au niveau de référence de sa texture, rien ne change :
+ * c'est l'aspect étudié. Ailleurs, la rugosité vise la moyenne du niveau, en gardant l'écart
+ * de reflets entre creux et sommets des motifs. Sur l'uni, Brillant est le laqué.
+ */
+function applyGloss(material: THREE.MeshPhysicalMaterial, finish: string, gloss: DialGloss) {
+  if (finish === 'matte' || finish === 'lacquer') {
+    // L'uni mat et le laqué sont les deux aspects étudiés ; le satiné est le seul nouveau.
+    if (finish === 'matte' && gloss === 'satin') material.roughness = 0.4;
+    return;
+  }
+  if (!isDialTexture(finish) || REFERENCE_GLOSS[finish] === gloss) return;
+  const target = GLOSS_ROUGHNESS[gloss];
+  if (isDialPatternFinish(finish)) {
+    const [low, high] = DIAL_PATTERN_SETTINGS[finish].roughness;
+    material.roughness = target / ((low + high) / 2);
+  } else if (finish === 'grained') material.roughness = target / GRAINED_ROUGHNESS;
+  else material.roughness = target;
+}
+
 export class MaterialLibrary {
   constructor(
     private readonly refined = true,
@@ -142,10 +179,12 @@ export class MaterialLibrary {
     const material = config.case.material in METALS ? config.case.material : 'steel';
     const intrinsic = INTRINSIC_CASE_MATERIALS.includes(material);
     const finish = intrinsic ? 'mixed' : config.case.finish;
-    const look = lookFor(finish, surface);
-    const wear = finish === 'patina' ? PATINA_WEAR[surface] : 0;
+    const treatment = intrinsic ? 'none' : config.case.treatment;
+    // The patina covers the whole surface: its own aged roughness replaces the finish.
+    const look = lookFor(treatment === 'patina' ? 'sandblasted' : finish, surface);
+    const wear = treatment === 'patina' ? PATINA_WEAR[surface] : 0;
     const instrument = this.refined && isBlackTonneau(config);
-    const key = `case:${material}:${finish}:${look}:${occlusion}:${instrument}:${wear}`;
+    const key = `case:${material}:${finish}:${treatment}:${look}:${occlusion}:${instrument}:${wear}`;
     return this.cached(key, () => {
       const spec = METALS[material]!;
       const params: THREE.MeshPhysicalMaterialParameters = {
@@ -157,7 +196,7 @@ export class MaterialLibrary {
         vertexColors: occlusion,
       };
 
-      if (finish === 'patina') {
+      if (treatment === 'patina') {
         this.patinaNoise ??= this.keep(patinaVolume());
         return applyPatina(
           new THREE.MeshPhysicalMaterial(params),
@@ -168,8 +207,8 @@ export class MaterialLibrary {
         );
       }
 
-      // Noir PVD / DLC : revêtement sombre sur le métal.
-      if (finish === 'pvd-black') {
+      // Noir PVD / DLC : revêtement sombre sur le métal, quelle que soit sa finition.
+      if (treatment === 'pvd-black') {
         params.color = '#1A1C20';
         params.metalness = 0.9;
         params.roughness = 0.36;
@@ -193,7 +232,7 @@ export class MaterialLibrary {
         switch (look) {
           case 'polished':
             params.color = new THREE.Color(params.color as string).offsetHSL(0, 0, 0.04);
-            params.roughness = finish === 'pvd-black' ? 0.14 : 0.06;
+            params.roughness = treatment === 'pvd-black' ? 0.14 : 0.06;
             break;
           case 'brushed':
             // Brossage : reflets étirés le long des lignes (direction = coordonnée u du tour).
@@ -267,21 +306,28 @@ export class MaterialLibrary {
     return this.carbonTexture;
   }
 
-  /** Acier poli des aiguilles et index appliqués : un peu moins miroir, pour rester lisible. */
+  /**
+   * Acier poli des aiguilles et index appliqués : un peu moins miroir, pour rester lisible.
+   * Sa teinte est celle du nuancier métal, comme le boîtier.
+   */
   polishedSteel(): THREE.MeshPhysicalMaterial {
     return this.cached('hands-steel', () => {
-      return new THREE.MeshPhysicalMaterial({ color: '#E8EBF0', metalness: 1, roughness: 0.14 });
+      return new THREE.MeshPhysicalMaterial({
+        color: METAL_SHADE_COLORS.steel,
+        metalness: 1,
+        roughness: 0.14,
+      });
     });
   }
 
   indexMaterial(config: WatchConfig): THREE.MeshStandardMaterial {
-    if (config.dial.indices.finish === 'printed') return this.matte(indexColor(config));
+    if (config.dial.indices.material === 'print') return this.matte(indexColor(config));
     return this.handMaterial(
       {
         ...config,
         hands: {
           ...config.hands,
-          finish: config.dial.indices.finish.replace(/^applied-/, ''),
+          ...indexHandSurface(config.dial.indices),
           color: config.dial.indices.color,
         },
       },
@@ -386,14 +432,17 @@ export class MaterialLibrary {
     });
   }
 
-  /** Satin blade faces and polished bevels; geometry-only comparison keeps old steel. */
+  /**
+   * Satin blade faces and polished bevels, in the palette's steel like the case: the finish
+   * (roughness) tells face from bevel, not the tone. Geometry-only comparison keeps old steel.
+   */
   handSteel(surface: 'face' | 'edge'): THREE.MeshPhysicalMaterial {
     if (!this.refined) return this.polishedSteel();
     return this.cached(
       `hand:${surface}`,
       () =>
         new THREE.MeshPhysicalMaterial({
-          color: surface === 'face' ? '#DDE2E9' : '#F0F3F7',
+          color: METAL_SHADE_COLORS.steel,
           metalness: 1,
           roughness: surface === 'face' ? 0.27 : 0.1,
         }),
@@ -404,22 +453,19 @@ export class MaterialLibrary {
     config: WatchConfig,
     surface: 'face' | 'edge' | 'plain',
   ): THREE.MeshPhysicalMaterial {
-    const { finish, color } = config.hands;
-    const metalColors: Record<string, string> = {
-      gold: '#D3AA54',
-      blued: '#253F79',
-      black: '#292E35',
-    };
-    if (finish !== 'lacquer' && !metalColors[finish])
+    const { material, metal, color } = config.hands;
+    const lacquer = material === 'lacquer';
+    if (!lacquer && metal === 'steel')
       return surface === 'plain' ? this.polishedSteel() : this.handSteel(surface);
+    const tone = lacquer ? color : metalShadeColor(metal);
     return this.cached(
-      `hand-finish:${finish}:${finish === 'lacquer' ? color : ''}:${surface}`,
+      `hand-finish:${lacquer ? 'lacquer' : metal}:${tone}:${surface}`,
       () =>
         new THREE.MeshPhysicalMaterial({
-          color: finish === 'lacquer' ? color : metalColors[finish],
-          metalness: finish === 'lacquer' ? 0.05 : 1,
+          color: tone,
+          metalness: lacquer ? 0.05 : 1,
           roughness: surface === 'face' ? 0.25 : 0.12,
-          clearcoat: finish === 'lacquer' ? 1 : 0,
+          clearcoat: lacquer ? 1 : 0,
           clearcoatRoughness: 0.12,
         }),
     );
@@ -454,7 +500,8 @@ export class MaterialLibrary {
 
   /** Cadran, selon finition et couleur (spec §5.5, §9.4). */
   dial(config: WatchConfig, extentMm?: number): THREE.MeshPhysicalMaterial {
-    const finish = config.dial.finish;
+    const finish = dialFinish(config.dial);
+    const gloss = dialGloss(config.dial);
     const color = effectiveDialColor(config.dial);
     const refined = this.refined;
     const shape = effectiveDialShape(config.dial.shape);
@@ -462,20 +509,12 @@ export class MaterialLibrary {
       ? Number((2 * (extentMm ?? watchDimensions(config).dialExtent)).toFixed(3))
       : 0;
     const surface = dialSurface(config);
-    const legacyFume =
-      finish === 'fume' || (finish === 'sunburst' && config.details?.dial?.legacyFume === true);
     return this.cached(
-      `dial:${finish}:${color}:${refined}:${shape}:${span}:${JSON.stringify(config.details?.dial)}`,
+      `dial:${finish}:${gloss}:${color}:${refined}:${shape}:${span}:${JSON.stringify(config.details?.dial)}`,
       () => {
-        const material = this.dialMaterial(
-          legacyFume ? 'fume' : finish,
-          color,
-          refined,
-          shape,
-          span / surface.grainSize,
-        );
-        if (config.details?.dial && !hasIntrinsicColor(finish)) {
-          if (material.normalMap) {
+        const material = this.dialMaterial(finish, color, refined, span / surface.grainSize);
+        if (!hasOwnSurface(config.dial)) {
+          if (config.details?.dial && material.normalMap) {
             material.normalScale.multiplyScalar(surface.grainDepth);
             if (finish === 'grained' && surface.grainSize !== 1) {
               material.normalMap = this.keep(material.normalMap.clone());
@@ -485,11 +524,10 @@ export class MaterialLibrary {
                 material.roughnessMap.repeat.multiplyScalar(1 / surface.grainSize);
               }
             }
-            material.roughness = surface.grainRoughness;
           }
-          if (surface.fume > 0 || legacyFume) {
+          applyGloss(material, finish, gloss);
+          if (surface.fume > 0) {
             const center = new THREE.Color(color);
-            if (legacyFume) center.offsetHSL(0, 0, 0.08);
             const edge =
               surface.edgeColor === 'auto'
                 ? new THREE.Color(color).multiplyScalar(0.18)
@@ -522,7 +560,6 @@ export class MaterialLibrary {
     finish: string,
     color: string,
     refined: boolean,
-    shape: string,
     span: number,
   ): THREE.MeshPhysicalMaterial {
     const c = new THREE.Color(color);
@@ -582,21 +619,6 @@ export class MaterialLibrary {
             anisotropy: 0.85,
             anisotropyMap: this.keep(radialAnisotropyTexture()),
           });
-        // Fumé : soleillé dont le bord s'assombrit.
-        case 'fume': {
-          const center = c.clone().offsetHSL(0, 0, 0.08).getStyle();
-          const edge = c.clone().multiplyScalar(0.18).getStyle();
-          return new THREE.MeshPhysicalMaterial({
-            color: '#ffffff',
-            map: this.keep(
-              radialGradientTexture(center, edge, shape === 'round' ? 512 : 256, shape),
-            ),
-            metalness: 0.65,
-            roughness: 0.32,
-            anisotropy: 0.8,
-            anisotropyMap: this.keep(radialAnisotropyTexture()),
-          });
-        }
         // Grainé : visible relief and scattered reflections, independent of case shape.
         case 'grained': {
           const grain = this.grain(refined);
