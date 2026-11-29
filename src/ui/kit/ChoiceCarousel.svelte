@@ -13,7 +13,8 @@
   }: {
     value: string;
     label: string;
-    heading: string;
+    /** Titre au-dessus des cartes ; omis dans une ligne de réglage, qui porte déjà le libellé. */
+    heading?: string;
     previous: string;
     next: string;
     options: readonly { value: string; label: string }[];
@@ -62,7 +63,7 @@
 
 <div class="carousel">
   <div class="carousel-head">
-    <span>{heading}</span>
+    {#if heading}<span>{heading}</span>{/if}
     <div class="arrows">
       <button
         type="button"
@@ -116,6 +117,7 @@
   .arrows {
     display: flex;
     gap: 2px;
+    margin-left: auto;
   }
   .arrow {
     border: 0;

@@ -27,8 +27,10 @@
    * Ligne de réglage du design system (documentation/design-system.md) :
    * - au repos, une ligne : libellé, pastille facultative, valeur active, chevron ;
    * - ouverte, l'éditeur de ce réglage juste en dessous ;
-   * - sans éditeur, une ligne fixe qui affiche seulement la valeur.
-   * Dans un `SettingGroup`, une seule ligne est ouverte à la fois.
+   * - sans éditeur, une ligne fixe qui affiche seulement la valeur ;
+   * - dépliée (`fold={false}`) : le libellé, puis l'éditeur toujours visible, pour un réglage
+   *   léger (choix court, curseur seul, nuancier) qui ne mérite pas d'être replié.
+   * Dans un `SettingGroup`, une seule ligne repliable est ouverte à la fois.
    */
   import type { Snippet } from 'svelte';
 
@@ -37,15 +39,19 @@
     value,
     swatch,
     metal = false,
+    fold = true,
     children,
   }: {
     label: string;
-    /** Valeur active, telle que l'utilisateur la lit : « Encre du cadran », « Rouge ». */
-    value: string;
+    /** Valeur active, telle que l'utilisateur la lit : « Encre du cadran », « Rouge ». Une
+     * ligne dépliée l'omet quand son éditeur la montre déjà (commande segmentée). */
+    value?: string;
     /** Teinte rendue, montrée en pastille avant la valeur. */
     swatch?: string;
     /** Pastille à reflet métallique. */
     metal?: boolean;
+    /** Repliable (par défaut) ; `false` affiche l'éditeur en permanence sous le libellé. */
+    fold?: boolean;
     /** Éditeur du réglage ; absent, la ligne est fixe. */
     children?: Snippet;
   } = $props();
@@ -59,8 +65,21 @@
   }
 </script>
 
-<div class={['setting-row', { open }]}>
-  {#if children}
+<div class={['setting-row', { open, unfolded: children && !fold }]}>
+  {#if children && !fold}
+    <div class="head fixed">
+      <span class="label">{label}</span>
+      {#if value}
+        <span class="value">
+          {#if swatch}<span class={['dot', { metal }]} style:--swatch={swatch}></span>{/if}
+          <span class="text">{value}</span>
+        </span>
+      {/if}
+    </div>
+    <div class="editor" role="group" aria-label={label}>
+      {@render children()}
+    </div>
+  {:else if children}
     <button
       type="button"
       class="head"
@@ -154,6 +173,13 @@
       gap: 14px;
       min-width: 0;
       padding: 4px 0 18px;
+    }
+    .unfolded .head {
+      min-height: 0;
+      padding: 14px 0 8px;
+    }
+    .unfolded .editor {
+      padding: 0 0 14px;
     }
     @media (prefers-reduced-motion: reduce) {
       .chevron {

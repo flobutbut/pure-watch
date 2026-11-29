@@ -37,7 +37,6 @@
   <ChoiceCarousel
     value={setting.value}
     {label}
-    heading={label}
     previous={m.previous}
     next={m.next}
     {options}

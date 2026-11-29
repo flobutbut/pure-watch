@@ -1,10 +1,9 @@
 <script lang="ts">
   /**
-   * Ligne de curseur du design system (documentation/design-system.md) : une `SettingRow` qui
-   * affiche la valeur au repos et ouvre son `RangeField`. Exemple : le fumé.
+   * Ligne de curseur du design system (documentation/design-system.md) : un curseur seul est
+   * léger, il s'affiche déplié, sans ligne à ouvrir. Exemple : le fumé.
    */
   import RangeField from './RangeField.svelte';
-  import SettingRow from './SettingRow.svelte';
 
   let {
     label,
@@ -25,6 +24,19 @@
   } = $props();
 </script>
 
-<SettingRow {label} value={display}>
-  <RangeField {label} {value} {min} {max} {step} {display} compact {onchange} />
-</SettingRow>
+<div class="range-row">
+  <RangeField {label} {value} {min} {max} {step} {display} {onchange} />
+</div>
+
+<style>
+  @layer kit {
+    .range-row {
+      min-width: 0;
+      padding: 14px 0;
+      border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    }
+    .range-row :global(.range-field > span:first-child) {
+      font-weight: 600;
+    }
+  }
+</style>

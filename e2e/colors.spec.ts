@@ -176,7 +176,7 @@ test('métal, laque et trotteuse assortie se retrouvent après rechargement', as
   await expect(page.getByRole('grid')).toHaveAttribute('aria-activedescendant', 'cell-hands-sword');
   await expect(hands).toHaveAttribute('data-color', '#B83D91');
   await hands.click();
-  await expect(page.getByRole('button', { name: /^Matière/ })).toContainText('Laque');
+  await expect(page.getByRole('radio', { name: 'Laque', exact: true })).toBeChecked();
   await openRow(page, 'Couleur de la laque');
   await expect(await hexField(page)).toHaveValue('#B83D91');
 });

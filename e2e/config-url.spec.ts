@@ -63,7 +63,7 @@ test('l’adresse suit un réglage en cours, avant même la fermeture du panneau
     await page.keyboard.press('ArrowDown');
   }
   await page.getByRole('button', { name: 'Réglages du bracelet', exact: true }).click();
-  // Couleur du bracelet (les teintes de la surpiqûre viennent après).
+  await openRow(page, 'Couleur du bracelet');
   await page.getByRole('button', { name: 'Vert', exact: true }).first().click();
   // Le lien copié depuis la barre d'adresse, panneau encore ouvert, garde la couleur.
   await expect.poll(() => linkPayload(page.url()).R).toMatch(/^#[0-9A-Fa-f]{6}$/);

@@ -122,8 +122,31 @@ La **ligne de réglage** : la forme de tout réglage d'une pièce dans un pannea
   par le libellé. Le bouton porte `aria-expanded` et `aria-controls`.
 - **Sans éditeur**, la ligne est fixe : elle montre une valeur imposée (teinte d'une matière,
   texture unique) sans rien proposer.
-- Dans un `SettingGroup`, **une seule ligne est ouverte à la fois** : ouvrir une ligne referme
-  la précédente, pour qu'un éditeur ne repousse pas les autres réglages loin sous la montre.
+- **Dépliée** (`fold={false}`), la ligne montre son libellé, puis son éditeur en permanence,
+  sans chevron. La valeur à côté du libellé est omise quand l'éditeur la montre déjà.
+- Dans un `SettingGroup`, **une seule ligne repliable est ouverte à la fois** : ouvrir une
+  ligne referme la précédente, pour qu'un éditeur ne repousse pas les autres réglages loin
+  sous la montre.
+
+#### Replier ou déplier
+
+**Un réglage ne se replie que s'il le faut.** Replier coûte un geste et sépare le réglage de
+ce qu'il commande ; on ne le fait que quand l'éditeur prendrait trop de place.
+
+| Réglage | Forme |
+| --- | --- |
+| Choix court : jusqu'à quatre options, brèves (Métal / Laque, Mat / Satiné / Brillant) | Déplié, `SegmentedControl` |
+| Nuancier : jusqu'à huit pastilles (teinte du métal, teinte de la boucle) | Déplié, rangée de pastilles, nom de la teinte choisie à côté du libellé |
+| Curseur seul (fumé) | Déplié |
+| Choix long, teinte (`TintRow`), texture, texte saisi | Replié |
+
+La règle vit dans les composants, pas dans les panneaux : `ChoiceRow` se déplie d'elle-même
+selon ses options (`unfoldedChoice`), `RangeRow` est toujours dépliée. Ainsi une matière
+courte reste juste au-dessus de la teinte qui en dépend : Métal / Laque, puis le nuancier
+métal ou la couleur de la laque.
+
+Un éditeur placé dans une ligne **ne répète jamais son libellé** : le carrousel d'une
+`TextureRow` n'a pas de titre, seulement ses flèches.
 
 ```svelte
 <SettingGroup>
@@ -138,13 +161,13 @@ La **ligne de réglage** : la forme de tout réglage d'une pièce dans un pannea
 
 Deux `SettingRow` toutes faites, pour les réglages qui ne sont pas des teintes :
 
-- **`ChoiceRow`** : la valeur choisie au repos ; ouverte, une `SegmentedControl` jusqu'à
-  quatre options, un `ChoiceGroup` au-delà. Avec des pastilles (`swatch` sur les options,
-  reflet métallique avec `metal`), l'éditeur devient une rangée de boutons à pastille et la
-  valeur au repos porte celle de l'option choisie. `summary` remplace la valeur lue au repos
-  quand elle dit plus que l'option (« Brillant · laqué » sur un uni). Exemples : matière,
-  brillance, surface « Aspect d'origine / Personnalisée », teinte du métal.
-- **`RangeRow`** : la valeur au repos (« 40 % ») ; ouverte, son `RangeField`. Exemple : le
+- **`ChoiceRow`** : un choix court se déplie en `SegmentedControl` ; un nuancier (`swatch`
+  sur les options, reflet métallique avec `metal`) se déplie en rangée de pastilles rondes ;
+  un choix plus long se replie, avec la valeur choisie au repos et un `ChoiceGroup` (ou des
+  boutons à pastille) ouvert. `summary` remplace la valeur lue quand elle dit plus que
+  l'option (« Brillant · laqué » sur un uni). Exemples : matière, brillance, surface
+  « Aspect d'origine / Personnalisée », teinte du métal.
+- **`RangeRow`** : un curseur seul, toujours déplié (libellé, valeur, curseur). Exemple : le
   fumé.
 
 ### `TextRow`
@@ -183,8 +206,8 @@ partir des capacités de la pièce (ci-dessous).
 
 ### Ligne de texture : `TextureRow` (`src/ui/colors`)
 
-La texture d'une surface de cadran : son nom au repos ; ouverte, le carrousel des textures,
-chacune en aperçu rond (`FinishPreview`) dans la matière, la teinte et la brillance
+La texture d'une surface de cadran : son nom au repos ; ouverte, le carrousel des textures
+(ses flèches seules, sans titre : la ligne le porte), chacune en aperçu rond (`FinishPreview`) dans la matière, la teinte et la brillance
 courantes, puis la taille et la profondeur du motif choisi, s'il en a. Les noms viennent du
 catalogue (`dialTextureName`, `src/ui/colors/texture-names.ts`).
 
@@ -285,8 +308,8 @@ dans `src/core/config/capabilities.ts` (sans interface, testé à part), et `Par
 | Type | Ligne | Exemples |
 | --- | --- | --- |
 | `tint` | `TintRow`, ou `SettingRow` fixe si la matière impose sa teinte (`fixed`) | Couleur du fond, encre, accent, bord du fumé |
-| `choice` | `ChoiceRow`, libellés tirés de `settings[vocabulary]`, pastilles si `swatches` | Matière, brillance, surface d'une zone, teinte du métal |
-| `range` | `RangeRow` | Fumé |
+| `choice` | `ChoiceRow` (dépliée si courte), libellés tirés de `settings[vocabulary]`, pastilles si `swatches` | Matière, brillance, surface d'une zone, teinte du métal |
+| `range` | `RangeRow` (dépliée) | Fumé |
 | `texture` | `TextureRow`, avec ses curseurs de motif | Texture du cadran |
 | `text` | `TextRow` | Marque, seconde ligne du cadran |
 
