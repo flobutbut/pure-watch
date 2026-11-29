@@ -157,6 +157,8 @@ export interface TextSetting {
   section: SettingSection;
   value: string;
   maxLength: number;
+  /** Police du texte (`FONTS`) ; `sans` tant qu'aucune n'est choisie. */
+  font: string;
 }
 
 /** Longueur d'une ligne de texte du cadran : elle tient entre le centre et la piste. */
@@ -338,6 +340,7 @@ export function partCapabilities(part: CapablePart, config: WatchConfig): PartCa
           section: 'marking',
           value: config.dial.text[id],
           maxLength: DIAL_TEXT_LENGTH,
+          font: config.dial.text[`${id}Font`] ?? 'sans',
         })),
       ];
       break;
@@ -745,4 +748,18 @@ export function setText(
   if (part !== 'dial') return config;
   const text = value.slice(0, DIAL_TEXT_LENGTH);
   return { ...config, dial: { ...config.dial, text: { ...config.dial.text, [id]: text } } };
+}
+
+/** Police d'un texte de la pièce (marque, seconde ligne du cadran). */
+export function setFont(
+  part: CapablePart,
+  config: WatchConfig,
+  id: TextSetting['id'],
+  font: string,
+): WatchConfig {
+  if (part !== 'dial') return config;
+  return {
+    ...config,
+    dial: { ...config.dial, text: { ...config.dial.text, [`${id}Font`]: font } },
+  };
 }

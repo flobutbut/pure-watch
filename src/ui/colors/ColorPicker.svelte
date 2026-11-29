@@ -4,7 +4,6 @@
   import type { HexColor } from '../../core/config/types';
   import { tint } from '../../core/color/names';
   import { i18n, t } from '../i18n.svelte';
-  import Button from '../kit/Button.svelte';
 
   let {
     value,
@@ -135,7 +134,6 @@
 
 <div class="color-picker">
   <div class="palette-section">
-    <p class="section-label">{t().colors.presets}</p>
     <div class="swatches" role="group" aria-label={t().colors.presets}>
       {#each presets as preset (preset.color)}
         <button
@@ -149,13 +147,16 @@
           onclick={() => selectHex(preset.color)}
         ></button>
       {/each}
+      <!-- The last swatch opens the precise controls: the full spectrum, as its rainbow says. -->
+      <button
+        type="button"
+        class={['swatch', 'customize', { selected: precise }]}
+        aria-label={t().settings.customize}
+        aria-expanded={precise}
+        title={t().settings.customize}
+        onclick={togglePrecise}
+      ></button>
     </div>
-  </div>
-
-  <div class="precise-toggle">
-    <Button variant="quiet" size="compact" aria-expanded={precise} onclick={togglePrecise}>
-      {t().settings.customize}<span class="chevron" aria-hidden="true"></span>
-    </Button>
   </div>
 
   {#if precise}
@@ -264,25 +265,12 @@
   .color-picker {
     min-width: 0;
   }
-  .precise-toggle {
-    margin: -4px 0 12px;
-  }
-  .precise-toggle :global(.chevron) {
-    width: 6px;
-    height: 6px;
-    margin: -3px 2px 0 4px;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
-    rotate: 45deg;
-  }
-  .precise-toggle :global([aria-expanded='true'] .chevron) {
-    rotate: 225deg;
-    margin-top: 3px;
-  }
   .swatches {
     display: flex;
     flex-wrap: wrap;
     gap: 2px;
+    /* The swatches' transparent border is part of their tap area: line the colour up. */
+    margin-left: -5px;
   }
   .swatch {
     width: 36px;
@@ -299,6 +287,20 @@
     inset: -1px;
     border-radius: 50%;
     border: 1px solid #8884;
+  }
+  .swatch.customize {
+    background: conic-gradient(
+        from 90deg,
+        #e5484d,
+        #f5a524,
+        #f3d34a,
+        #46a758,
+        #3e9edb,
+        #6e56cf,
+        #d6409f,
+        #e5484d
+      )
+      padding-box;
   }
   .swatch.selected::after {
     inset: -3px;

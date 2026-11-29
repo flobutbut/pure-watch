@@ -40,6 +40,7 @@
     swatch,
     metal = false,
     fold = true,
+    linked = false,
     children,
   }: {
     label: string;
@@ -52,6 +53,8 @@
     metal?: boolean;
     /** Repliable (par défaut) ; `false` affiche l'éditeur en permanence sous le libellé. */
     fold?: boolean;
+    /** Commande la ligne suivante (une matière et sa teinte) : pas de séparateur entre elles. */
+    linked?: boolean;
     /** Éditeur du réglage ; absent, la ligne est fixe. */
     children?: Snippet;
   } = $props();
@@ -65,7 +68,7 @@
   }
 </script>
 
-<div class={['setting-row', { open, unfolded: children && !fold }]}>
+<div class={['setting-row', { open, linked, unfolded: children && !fold }]}>
   {#if children && !fold}
     <div class="head fixed">
       <span class="label">{label}</span>
@@ -180,6 +183,12 @@
     }
     .unfolded .editor {
       padding: 0 0 14px;
+    }
+    .setting-row.linked {
+      border-bottom-color: transparent;
+    }
+    .unfolded.linked .editor {
+      padding-bottom: 2px;
     }
     @media (prefers-reduced-motion: reduce) {
       .chevron {

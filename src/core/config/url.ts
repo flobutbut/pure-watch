@@ -113,6 +113,24 @@ const bit = (path: string): Field => ({ path, schema: boolean, bit: true });
 // These numbers are assigned identifiers, NOT positions in the live catalog.
 // Append new identifiers; never reuse or renumber an existing one.
 const POSITIONS = { '12h': 1, '3h': 2, '4h30': 3, '6h': 4, '9h': 5, '2h': 6, '4h': 7 };
+/** Polices du cadran : chiffres, marque et seconde ligne partagent les mêmes jetons. */
+const FONT_IDS = {
+  sans: 1,
+  'sans-bold': 2,
+  geometric: 3,
+  serif: 4,
+  mono: 5,
+  'art-nouveau': 6,
+  'art-deco': 7,
+  lapidary: 8,
+  condensed: 9,
+  futurist: 10,
+  italic: 11,
+  black: 12,
+  slab: 13,
+  'fat-face': 14,
+  stencil: 15,
+};
 const FIELDS_V1: Readonly<Record<string, Field>> = {
   a: field('case.shape', id, {
     round: 1,
@@ -233,26 +251,12 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
     even: 8,
     empty: 9,
   }),
-  E: field('dial.indices.numeralFont', id, {
-    sans: 1,
-    'sans-bold': 2,
-    geometric: 3,
-    serif: 4,
-    mono: 5,
-    'art-nouveau': 6,
-    'art-deco': 7,
-    lapidary: 8,
-    condensed: 9,
-    futurist: 10,
-    italic: 11,
-    black: 12,
-    slab: 13,
-    'fat-face': 14,
-    stencil: 15,
-  }),
+  E: field('dial.indices.numeralFont', id, FONT_IDS),
   F: field('dial.text.brand', text),
   G: field('dial.text.line2', text),
   H: field('dial.text.position', id, POSITIONS),
+  bq: field('dial.text.brandFont', id, FONT_IDS),
+  br: field('dial.text.line2Font', id, FONT_IDS),
   I: field('hands.set', id, {
     baton: 1,
     dauphine: 2,

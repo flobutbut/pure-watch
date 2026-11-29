@@ -4,6 +4,20 @@ import { NUMERAL_RADIUS_RANGE } from '../core/config/colors';
 import { FONTS } from './fonts';
 
 const base = { dialRadius: 10, chapterRing: 'none', ink: '#000000', numerals: 'cardinal' };
+it('prints the brand and second line in their chosen font, the original Helvetica otherwise', () => {
+  const original = dialPrintSvg({ ...base, brand: 'ÉPURE', line2: 'AUTOMATIC' });
+  expect(original).toContain('font-weight="500" font-family="Helvetica Neue');
+  const chosen = dialPrintSvg({
+    ...base,
+    brand: 'ÉPURE',
+    line2: 'AUTOMATIC',
+    brandFont: 'lapidary',
+    line2Font: 'serif',
+  });
+  expect(chosen).toContain(`font-family="${FONTS.lapidary!.family}"`);
+  expect(chosen).toContain(`font-family="${FONTS.serif!.family}"`);
+});
+
 const labels = (svg: string) => [...svg.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]);
 
 it('scales complete minute dots down to 5%, preserving positions and five-minute hierarchy', () => {

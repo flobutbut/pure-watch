@@ -442,6 +442,7 @@ const fr = {
     },
     /** Ligne de texte laissée vide. */
     noText: 'Aucun texte',
+    fontOf: (label: string) => `Police · ${label.toLowerCase()}`,
     sources: {
       dialInk: 'Encre du cadran',
       ink: 'Comme l’encre',
@@ -905,6 +906,7 @@ const en: Messages = {
       disc: 'Date disc',
     },
     noText: 'No text',
+    fontOf: (label: string) => `${label} font`,
     sources: {
       dialInk: 'Dial ink',
       ink: 'Like the ink',

@@ -39,6 +39,7 @@
     options,
     summary,
     metal = false,
+    linked = false,
     onchange,
   }: {
     label: string;
@@ -48,6 +49,8 @@
     summary?: string;
     /** Pastilles à reflet métallique. */
     metal?: boolean;
+    /** Commande la ligne suivante : pas de séparateur (`SettingRow`). */
+    linked?: boolean;
     onchange: (value: T) => void;
   } = $props();
   const chosen = $derived(options.find((option) => option.value === value));
@@ -57,7 +60,7 @@
 </script>
 
 {#if unfolded && swatches}
-  <SettingRow {label} value={shown} fold={false}>
+  <SettingRow {label} value={shown} fold={false} {linked}>
     <div class="swatches">
       {#each options as option (option.value)}
         <button
@@ -73,11 +76,11 @@
     </div>
   </SettingRow>
 {:else if unfolded}
-  <SettingRow {label} value={summary} fold={false}>
+  <SettingRow {label} value={summary} fold={false} {linked}>
     <SegmentedControl {label} {value} {options} {onchange} />
   </SettingRow>
 {:else}
-  <SettingRow {label} value={shown} swatch={chosen?.swatch} {metal}>
+  <SettingRow {label} value={shown} swatch={chosen?.swatch} {metal} {linked}>
     {#if swatches}
       <div class="choices" role="group" aria-label={label}>
         {#each options as option (option.value)}

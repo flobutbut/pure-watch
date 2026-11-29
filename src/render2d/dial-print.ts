@@ -33,6 +33,9 @@ export interface DialPrintOptions {
   fontCss?: string;
   brand?: string;
   line2?: string;
+  /** Polices de la marque et de la seconde ligne ; absentes, le dessin d'origine. */
+  brandFont?: string;
+  line2Font?: string;
   /** Taille du rendu en pixels (attributs width/height du SVG). */
   sizePx?: number;
   /** Fond opaque (carte de relief : le noir est le niveau du cadran). */
@@ -236,14 +239,17 @@ export function dialPrintSvg(options: DialPrintOptions): string {
   const extent = options.extent ?? R;
   const text: string[] = [];
   const font = `font-family="Helvetica Neue, Helvetica, Arial, sans-serif" text-anchor="middle"`;
+  // A chosen font replaces the original Helvetica; without one, the drawing stays as it was.
+  const textFont = (id: string | undefined, original: string) =>
+    id ? `${fontAttributes(fontDef(id))} text-anchor="middle"` : `${original}${font}`;
   if (options.brand) {
     text.push(
-      `<text y="${f(-R * 0.4)}" font-size="${f(R * 0.085)}" letter-spacing="${f(R * 0.025)}" font-weight="500" ${font}>${escapeXml(options.brand)}</text>`,
+      `<text y="${f(-R * 0.4)}" font-size="${f(R * 0.085)}" letter-spacing="${f(R * 0.025)}" ${textFont(options.brandFont, 'font-weight="500" ')}>${escapeXml(options.brand)}</text>`,
     );
   }
   if (options.line2) {
     text.push(
-      `<text y="${f(R * 0.48)}" font-size="${f(R * 0.05)}" letter-spacing="${f(R * 0.02)}" ${font}>${escapeXml(options.line2)}</text>`,
+      `<text y="${f(R * 0.48)}" font-size="${f(R * 0.05)}" letter-spacing="${f(R * 0.02)}" ${textFont(options.line2Font, '')}>${escapeXml(options.line2)}</text>`,
     );
   }
   return (

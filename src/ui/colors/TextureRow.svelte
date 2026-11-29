@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
-   * Ligne de texture du design system (documentation/design-system.md) : la texture au repos ;
-   * ouverte, le carrousel des textures avec l'aperçu rond de chacune dans la teinte et la
-   * brillance courantes, puis la taille et la profondeur du motif choisi.
+   * Ligne de texture du design system (documentation/design-system.md), toujours dépliée : le
+   * libellé et les flèches sur la même ligne, le carrousel des textures avec l'aperçu rond de
+   * chacune dans la teinte et la brillance courantes, puis la taille et la profondeur du motif
+   * choisi.
    */
   import { dialFinish } from '../../core/config/dial-finishes';
   import type { RangeSetting, TextureSetting } from '../../core/config/capabilities';
@@ -10,7 +11,6 @@
   import { i18n } from '../i18n.svelte';
   import ChoiceCarousel from '../kit/ChoiceCarousel.svelte';
   import RangeField from '../kit/RangeField.svelte';
-  import SettingRow from '../kit/SettingRow.svelte';
   import FinishPreview from './FinishPreview.svelte';
   import { dialTextureName } from './texture-names';
 
@@ -33,10 +33,11 @@
   const m = $derived(PART_SETTINGS[i18n.locale]);
 </script>
 
-<SettingRow {label} value={dialTextureName(setting.value, i18n.locale)}>
+<div class="texture-row">
   <ChoiceCarousel
     value={setting.value}
     {label}
+    heading={label}
     previous={m.previous}
     next={m.next}
     {options}
@@ -60,4 +61,14 @@
       onchange={(value) => onrange(range, value)}
     />
   {/each}
-</SettingRow>
+</div>
+
+<style>
+  .texture-row {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    padding: 14px 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  }
+</style>

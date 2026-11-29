@@ -10,16 +10,19 @@
     options,
     onchange,
     preview,
+    before,
   }: {
     value: string;
     label: string;
-    /** Titre au-dessus des cartes ; omis dans une ligne de réglage, qui porte déjà le libellé. */
+    /** Titre, sur la ligne des flèches : le libellé de la ligne de réglage qui porte le carrousel. */
     heading?: string;
     previous: string;
     next: string;
     options: readonly { value: string; label: string }[];
     onchange: (value: string) => void;
     preview: Snippet<[string]>;
+    /** Entre le titre et les cartes : le champ que les cartes habillent (texte saisi). */
+    before?: Snippet;
   } = $props();
   const choices = $derived(options.map((option) => option.value));
   let strip: HTMLDivElement;
@@ -85,6 +88,7 @@
       </button>
     </div>
   </div>
+  {#if before}<div class="before">{@render before()}</div>{/if}
   <div class="strip" bind:this={strip} role="radiogroup" aria-label={label}>
     {#each options as option, i (option.value)}
       <button
@@ -113,6 +117,12 @@
     align-items: center;
     font-size: var(--text-m);
     margin-bottom: 4px;
+  }
+  .carousel-head > span {
+    font-weight: 600;
+  }
+  .before {
+    margin: 4px 0 10px;
   }
   .arrows {
     display: flex;

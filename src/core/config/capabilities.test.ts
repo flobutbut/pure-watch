@@ -5,6 +5,7 @@ import {
   isCapablePart,
   partCapabilities,
   setChoice,
+  setFont,
   setPlacement,
   setRange,
   setText,
@@ -199,6 +200,18 @@ describe('texte du cadran', () => {
     expect(config.dial.text.line2).toHaveLength(32);
     const brand = partCapabilities('dial', config).settings.find((s) => s.id === 'brand');
     expect(brand).toMatchObject({ kind: 'text', section: 'marking', value: 'Épure' });
+  });
+
+  it('choisit la police de chaque ligne, sans toucher à celle des chiffres', () => {
+    const before = defaultConfig();
+    const text = (config: typeof before, id: string) =>
+      partCapabilities('dial', config).settings.find((s) => s.id === id);
+    expect(text(before, 'brand')).toMatchObject({ font: 'sans' });
+    const config = setFont('dial', before, 'line2', 'art-deco');
+    expect(config.dial.text).toMatchObject({ line2Font: 'art-deco' });
+    expect(config.dial.text.brandFont).toBeUndefined();
+    expect(config.dial.indices.numeralFont).toBe(before.dial.indices.numeralFont);
+    expect(text(config, 'line2')).toMatchObject({ font: 'art-deco' });
   });
 });
 

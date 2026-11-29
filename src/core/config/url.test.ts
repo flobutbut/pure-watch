@@ -49,6 +49,15 @@ describe('versioned watch links', () => {
     // Retired single finishes are not read any more: the link opens with an adjustment.
     expect(decodeConfigHash(hash({ w: 'lacquer' }), catalog).notice).toBe('adjusted');
   });
+  it('carries the brand and second-line fonts with the numeral font tokens', () => {
+    const config = defaultConfig();
+    config.dial.text = { ...config.dial.text, brand: 'ÉPURE', brandFont: 'lapidary' };
+    config.dial.text.line2Font = 'serif';
+    expect(decodeLinkPayload(encodeConfigHash(config))).toMatchObject({ bq: 8, br: 4 });
+    expect(decodeConfigHash(encodeConfigHash(config), catalog)).toEqual({ config, notice: '' });
+    expect(decodeLinkPayload(encodeConfigHash(defaultConfig()))).not.toHaveProperty('bq');
+  });
+
   it('retains the ring position, scale and insert colour without changing old links', () => {
     expect(decodeConfigHash('#v1.e30', catalog).config.bezel.angleDeg).toBe(0);
     const config = defaultConfig();

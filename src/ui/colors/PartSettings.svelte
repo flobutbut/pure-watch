@@ -15,6 +15,7 @@
     TINT_SOURCES,
     partCapabilities,
     setChoice,
+    setFont,
     setPlacement,
     setRange,
     setText,
@@ -28,7 +29,10 @@
     type TintSource,
   } from '../../core/config/capabilities';
   import type { WatchConfig } from '../../core/config/types';
-  import { t } from '../i18n.svelte';
+  import { i18n, t } from '../i18n.svelte';
+  import MarkerPreview from './MarkerPreview.svelte';
+  import { PART_SETTINGS } from './part-settings';
+  import { dialFontOptions } from './texture-names';
   import ChoiceRow from '../kit/ChoiceRow.svelte';
   import RangeRow from '../kit/RangeRow.svelte';
   import SettingGroup from '../kit/SettingGroup.svelte';
@@ -73,6 +77,16 @@
     (TINT_SOURCES as readonly string[]).includes(value);
   const m = $derived(t().settings);
   const heading = (section: SettingSection) => m.sections[section];
+  /**
+   * La matière commande la teinte qui la suit (Métal / Laque, puis le nuancier ou la couleur
+   * de la laque) : la dernière ligne de matière n'est pas séparée de la première teinte.
+   */
+  const linked = (setting: Setting) => {
+    const i = sections.findIndex((group) => group.section === 'material');
+    return (
+      i >= 0 && sections[i]!.settings.at(-1) === setting && sections[i + 1]?.section === 'tint'
+    );
+  };
 
   function chooseSource(setting: TintSetting, source: string) {
     // Passer en teinte libre retrouve la teinte mémorisée, sinon part de la teinte rendue :
@@ -102,6 +116,8 @@
         : m.rows.size
       : m.rows[range.id];
 </script>
+
+{#snippet fontPreview(font: string)}<MarkerPreview kind="font" value={font} sample="Aa" />{/snippet}
 
 {#snippet row(setting: Setting)}
   {#if setting.kind === 'tint' && setting.fixed}
@@ -137,6 +153,7 @@
       value={setting.value}
       options={options(setting)}
       metal={setting.metal}
+      linked={linked(setting)}
       summary={setting.id === 'gloss' && plain && setting.value === 'gloss'
         ? m.lacquered
         : undefined}
@@ -148,6 +165,15 @@
       value={setting.value}
       maxLength={setting.maxLength}
       empty={m.noText}
+      font={{
+        label: m.fontOf(m.rows[setting.id]),
+        value: setting.font,
+        options: dialFontOptions(i18n.locale),
+        previous: PART_SETTINGS[i18n.locale].previous,
+        next: PART_SETTINGS[i18n.locale].next,
+        preview: fontPreview,
+        onchange: (font) => onchange(setFont(part, config, setting.id, font)),
+      }}
       onchange={(value) => onchange(setText(part, config, setting.id, value))}
       {oncommit}
     />

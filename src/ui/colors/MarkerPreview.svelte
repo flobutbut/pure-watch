@@ -4,7 +4,14 @@
     kind,
     value,
     roman = false,
-  }: { kind: 'font' | 'index'; value: string; roman?: boolean } = $props();
+    sample,
+  }: {
+    kind: 'font' | 'index';
+    value: string;
+    roman?: boolean;
+    /** Texte montré dans la police, à la place des chiffres (« Aa » pour un texte). */
+    sample?: string;
+  } = $props();
   let fontCss = $state('');
   const font = $derived(fontDef(value));
   $effect(() => {
@@ -38,9 +45,9 @@
       font-family={font.family}
       font-weight={font.weight}
       font-style={font.style ?? 'normal'}
-      font-size={roman ? 23 : 31}
+      font-size={sample ? 26 : roman ? 23 : 31}
     >
-      {roman ? 'XII' : '12'}
+      {sample ?? (roman ? 'XII' : '12')}
     </text>
   {:else if value === 'dots'}
     <circle r="7" />

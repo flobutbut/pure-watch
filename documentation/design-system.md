@@ -124,6 +124,8 @@ La **ligne de réglage** : la forme de tout réglage d'une pièce dans un pannea
   texture unique) sans rien proposer.
 - **Dépliée** (`fold={false}`), la ligne montre son libellé, puis son éditeur en permanence,
   sans chevron. La valeur à côté du libellé est omise quand l'éditeur la montre déjà.
+- **Liée** (`linked`), la ligne commande la suivante (une matière et sa teinte) : pas de
+  séparateur entre les deux, elles se lisent comme un seul bloc.
 - Dans un `SettingGroup`, **une seule ligne repliable est ouverte à la fois** : ouvrir une
   ligne referme la précédente, pour qu'un éditeur ne repousse pas les autres réglages loin
   sous la montre.
@@ -138,15 +140,18 @@ ce qu'il commande ; on ne le fait que quand l'éditeur prendrait trop de place.
 | Choix court : jusqu'à quatre options, brèves (Métal / Laque, Mat / Satiné / Brillant) | Déplié, `SegmentedControl` |
 | Nuancier : jusqu'à huit pastilles (teinte du métal, teinte de la boucle) | Déplié, rangée de pastilles, nom de la teinte choisie à côté du libellé |
 | Curseur seul (fumé) | Déplié |
-| Choix long, teinte (`TintRow`), texture, texte saisi | Replié |
+| Texture (carrousel d'aperçus) | Dépliée : le libellé et les flèches sur la même ligne |
+| Texte saisi, avec sa police | Déplié : libellé et flèches, champ, puis les cartes des polices |
+| Choix long, teinte (`TintRow`) | Replié |
 
 La règle vit dans les composants, pas dans les panneaux : `ChoiceRow` se déplie d'elle-même
-selon ses options (`unfoldedChoice`), `RangeRow` est toujours dépliée. Ainsi une matière
-courte reste juste au-dessus de la teinte qui en dépend : Métal / Laque, puis le nuancier
-métal ou la couleur de la laque.
+selon ses options (`unfoldedChoice`) ; `RangeRow`, `TextureRow` et `TextRow` sont toujours
+dépliées. Une matière courte reste juste au-dessus de la teinte qui en dépend, sans
+séparateur (`linked`, posé par `PartSettings`) : Métal / Laque, puis le nuancier métal ou la
+couleur de la laque.
 
-Un éditeur placé dans une ligne **ne répète jamais son libellé** : le carrousel d'une
-`TextureRow` n'a pas de titre, seulement ses flèches.
+Un libellé **n'apparaît qu'une fois** : un carrousel dans une ligne prend le libellé de la
+ligne pour titre (`heading`), sur la même ligne que ses flèches.
 
 ```svelte
 <SettingGroup>
@@ -172,9 +177,12 @@ Deux `SettingRow` toutes faites, pour les réglages qui ne sont pas des teintes 
 
 ### `TextRow`
 
-Une `SettingRow` de texte saisi : le texte au repos, « Aucun texte » s'il est vide ; ouverte,
-un champ limité à `maxLength` caractères, avec le compte. Entrée valide le panneau, comme le
-champ HEX. Exemples : marque et seconde ligne du cadran.
+Une ligne de texte saisi, toujours dépliée : le libellé, puis un champ limité à `maxLength`
+caractères, avec le compte (« Aucun texte » en indication s'il est vide). Entrée valide le
+panneau, comme le champ HEX. Avec `font`, la ligne porte aussi la police du texte : le
+libellé et les flèches sur la même ligne, le champ, puis les cartes des polices (« Aa » dans
+chaque police, `MarkerPreview`). Exemples : marque et seconde ligne du cadran, avec les
+mêmes polices que les chiffres ; inscription de la réserve de marche, sans police.
 
 ### `ChoiceGroup`
 
@@ -194,10 +202,11 @@ heures des index (quatre colonnes). Aucun menu déroulant.
   1. pour une zone qui ne s'applique qu'à certains repères (`placement`), le choix de ces
      repères ; « Aucun » masque la teinte ;
   2. les sources, chacune une seule fois, puis « Couleur libre » (`SegmentedControl`) ;
-  3. en couleur libre : les teintes proposées, puis **« Personnaliser »**, qui réunit au même
-     endroit les couleurs récentes, le spectre, la teinte, le nom avec sa référence RAL et le
-     champ HEX. « Personnaliser » reste ouvert d'une fois sur l'autre, et s'ouvre de lui-même
-     quand la teinte n'est pas une teinte proposée.
+  3. en couleur libre : les teintes proposées, sans titre, la dernière pastille (un
+     arc-en-ciel) étant **« Personnaliser »**, qui déplie au même endroit les couleurs
+     récentes, le spectre, la teinte, le nom avec sa référence RAL et le champ HEX.
+     « Personnaliser » reste ouvert d'une fois sur l'autre, et s'ouvre de lui-même quand la
+     teinte n'est pas une teinte proposée.
 - Passer d'une source à « Couleur libre » part de la teinte rendue : la montre ne change pas
   d'un coup.
 
@@ -206,8 +215,8 @@ partir des capacités de la pièce (ci-dessous).
 
 ### Ligne de texture : `TextureRow` (`src/ui/colors`)
 
-La texture d'une surface de cadran : son nom au repos ; ouverte, le carrousel des textures
-(ses flèches seules, sans titre : la ligne le porte), chacune en aperçu rond (`FinishPreview`) dans la matière, la teinte et la brillance
+La texture d'une surface de cadran, toujours dépliée : le libellé et les flèches sur la même
+ligne, puis le carrousel des textures, chacune en aperçu rond (`FinishPreview`) dans la matière, la teinte et la brillance
 courantes, puis la taille et la profondeur du motif choisi, s'il en a. Les noms viennent du
 catalogue (`dialTextureName`, `src/ui/colors/texture-names.ts`).
 
@@ -223,8 +232,8 @@ dans cet ordre :
 2. en couleur libre seulement :
    - les couleurs d'autres éléments de la montre à reprendre d'un geste (`matches`), en
      boutons `compact` précédés de leur pastille ;
-   - le `ColorPicker` : teintes proposées, puis « Personnaliser » (couleurs récentes,
-     spectre, curseur de teinte, nom et référence RAL, champ HEX).
+   - le `ColorPicker` : teintes proposées, puis la pastille arc-en-ciel « Personnaliser »
+     (couleurs récentes, spectre, curseur de teinte, nom et référence RAL, champ HEX).
 
 Une source liée **masque** le sélecteur au lieu de le griser. Sans sources, l'éditeur se
 réduit au sélecteur (couleur toujours libre). Le sélecteur natif du système n'est pas
@@ -310,8 +319,8 @@ dans `src/core/config/capabilities.ts` (sans interface, testé à part), et `Par
 | `tint` | `TintRow`, ou `SettingRow` fixe si la matière impose sa teinte (`fixed`) | Couleur du fond, encre, accent, bord du fumé |
 | `choice` | `ChoiceRow` (dépliée si courte), libellés tirés de `settings[vocabulary]`, pastilles si `swatches` | Matière, brillance, surface d'une zone, teinte du métal |
 | `range` | `RangeRow` (dépliée) | Fumé |
-| `texture` | `TextureRow`, avec ses curseurs de motif | Texture du cadran |
-| `text` | `TextRow` | Marque, seconde ligne du cadran |
+| `texture` | `TextureRow` (dépliée), avec ses curseurs de motif | Texture du cadran |
+| `text` | `TextRow` (dépliée), avec sa police (`font`) | Marque, seconde ligne du cadran |
 
 `PartSettings` reçoit et rend une configuration entière (`onchange(config)`). Le panneau qui
 l'héberge garde l'aperçu, « Rétablir » et l'enregistrement à la fermeture.

@@ -174,7 +174,14 @@ export interface DialConfig {
      */
     numeralRadius: number;
   };
-  text: { brand: string; line2: string; position: ClockPosition };
+  text: {
+    brand: string;
+    line2: string;
+    position: ClockPosition;
+    /** Polices de la marque et de la seconde ligne (`FONTS`) ; absentes, le dessin d'origine. */
+    brandFont?: string;
+    line2Font?: string;
+  };
 }
 
 export interface HandAdjustment {
