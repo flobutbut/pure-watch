@@ -52,6 +52,7 @@ export function strapTextureMaps(
   const colors = new Uint8Array(SIZE * SIZE * 4);
   const cloth = type === 'fabric',
     leather = type === 'leather',
+    suede = leather && style === 'suede',
     metal = type === 'metal';
   for (let y = 0; y < SIZE; y++)
     for (let x = 0; x < SIZE; x++) {
@@ -75,6 +76,13 @@ export function strapTextureMaps(
           tone *= 0.85 + 0.15 * rib;
         }
         roughness = 0.76 + fine * 0.2;
+      } else if (suede) {
+        // Short fibres break up the surface, with broader tonal shifts where the nap lies flat.
+        const fibres = noise((u * 2 + v) * 64, v * 64, 64);
+        const nap = noise(u * 13, v * 13, 13);
+        height = fibres * 0.022 + fine * 0.012;
+        tone = 0.79 + nap * 0.13 + fibres * 0.05 + fine * 0.03;
+        roughness = 0.87 + (1 - nap) * 0.07 + fine * 0.05;
       } else if (leather) {
         const grain = cells(u, v);
         height =

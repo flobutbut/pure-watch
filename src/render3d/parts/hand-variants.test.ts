@@ -7,10 +7,11 @@ import { decodeLinkPayload } from '../../core/config/link-codec';
 import { parseCatalog } from '../../core/catalog/load';
 import { CASE_SHAPES } from '../../core/geometry/case-shape';
 import { proportionsForDiameter, watchDimensions } from '../../core/geometry/dimensions';
+import { applyVariant, variantIndexFromConfig } from '../../core/nav/selection';
 import { MaterialLibrary } from '../materials';
 import { buildHands, HAND_SETS, SECOND_STYLES } from './hands';
 
-const additions = ['spear', 'pencil', 'spade', 'art-deco', 'skeleton', 'cathedral'];
+const additions = ['spear', 'pencil', 'spade', 'art-deco', 'skeleton', 'cathedral', 'oblong'];
 const newSeconds = ['baton', 'diamond', 'teardrop', 'ring-tail', 'lightning'];
 const catalog = parseCatalog(rawCatalog);
 it('sans trotteuse conserve heures, minutes et cache-pivot sans géométrie de seconde', () => {
@@ -62,6 +63,63 @@ it('exposes every built geometry in the catalog and preserves previous wire iden
     expect(decodeLinkPayload(encoded)!.I).toBe(index + 7);
     expect(decodeConfigHash(encoded, catalog)).toEqual({ config, notice: '' });
   }
+});
+
+it('applique le jeu oblong à la trotteuse visible et le conserve dans le lien', () => {
+  const row = catalog.rows.find((r) => r.id === 'hands')!;
+  const seconds = catalog.rows.find((r) => r.id === 'seconds')!;
+  const oblong = row.variants.findIndex((v) => v.id === 'oblong');
+  const config = defaultConfig();
+  config.hands.hour.style = 'leaf';
+  config.hands.minute.style = 'baton';
+  config.hands.second = { style: 'counterweight', counterweight: true, color: '#CB402E' };
+
+  const chosen = applyVariant(config, row, oblong);
+  expect(chosen.hands).toMatchObject({
+    set: 'oblong',
+    hour: { style: 'match' },
+    minute: { style: 'match' },
+    second: { style: 'oblong', counterweight: false, color: '#CB402E' },
+  });
+  expect(seconds.variants[variantIndexFromConfig(seconds, chosen)]?.id).toBe('oblong');
+  const encoded = encodeConfigHash(chosen);
+  expect(decodeLinkPayload(encoded)).toMatchObject({ I: 13, L: 12 });
+  expect(decodeConfigHash(encoded, catalog)).toEqual({ config: chosen, notice: '' });
+
+  config.hands.second = { ...config.hands.second, style: 'none', counterweight: false };
+  expect(applyVariant(config, row, oblong).hands.second.style).toBe('none');
+});
+
+it('arrondit les deux extrémités des trois aiguilles oblongues', () => {
+  const config = defaultConfig();
+  config.hands.set = config.hands.second.style = 'oblong';
+  const d = watchDimensions(config);
+  const k = d.dialSafeRadius / 20;
+  const lib = new MaterialLibrary();
+  const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const hands = buildHands(config, d, lib, true, false, true);
+  for (const [root, name, start, end, radius] of [
+    [hands.group, 'hour-blade', -2 * k, d.hands.hour, 0.91 * k],
+    [hands.group, 'minute-blade', -2 * k, d.hands.minute, 0.91 * k * 0.78],
+    [hands.seconds, 'second-blade', -d.hands.secondTail * 0.7, d.hands.second, 0.3 * k],
+  ] as const) {
+    const blade = root.getObjectByName(name) as THREE.Mesh;
+    const mesh = new THREE.Mesh(blade.geometry, material);
+    const ray = new THREE.Raycaster(new THREE.Vector3(0, 0, 5), new THREE.Vector3(0, 0, -1));
+    const hits = (x: number, y: number) => {
+      ray.ray.origin.set(x, y, 5);
+      return ray.intersectObject(mesh).length > 0;
+    };
+    expect(hits(radius * 0.8, (start + end) / 2), name).toBe(true);
+    for (const y of [start + radius * 0.13, end - radius * 0.13]) {
+      expect(hits(radius * 0.2, y), name).toBe(true);
+      expect(hits(radius * 0.8, y), name).toBe(false);
+    }
+  }
+  dispose(hands.group);
+  dispose(hands.seconds);
+  material.dispose();
+  lib.dispose();
 });
 
 it.each(CASE_SHAPES)(

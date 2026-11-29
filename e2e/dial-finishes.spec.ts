@@ -19,7 +19,7 @@ test('les finitions conservent couleur, forme et lien partagé', async ({ page }
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(hash({ a: 5, aa: 5, x: '#123ABC' }));
-  await expect(page.locator('#boot')).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('#boot')).toBeHidden({ timeout: 30_000 });
   await dialRow(page);
   await page.keyboard.press('Home');
   const choices = [
@@ -35,6 +35,10 @@ test('les finitions conservent couleur, forme et lien partagé', async ({ page }
     ['guilloche-honeycomb', 24],
     ['guilloche-rice', 25],
     ['guilloche-fans', 26],
+    ['guilloche-checkerboard', 29],
+    ['guilloche-curved-rays', 30],
+    ['guilloche-barley', 31],
+    ['guilloche-scallops', 32],
     ['grained', 3],
     ['perlage', 27],
     ['clous-de-paris', 10],

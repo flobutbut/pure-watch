@@ -43,6 +43,10 @@ export const DIAL_TEXTURE_IDS = {
   'guilloche-fans': 26,
   perlage: 27,
   azure: 28,
+  'guilloche-checkerboard': 29,
+  'guilloche-curved-rays': 30,
+  'guilloche-barley': 31,
+  'guilloche-scallops': 32,
 } as const;
 export type DialTexture = keyof typeof DIAL_TEXTURE_IDS;
 export const DIAL_TEXTURES = Object.keys(DIAL_TEXTURE_IDS) as DialTexture[];
@@ -62,6 +66,10 @@ export const DIAL_TEXTURE_GROUPS = {
     'guilloche-honeycomb',
     'guilloche-rice',
     'guilloche-fans',
+    'guilloche-checkerboard',
+    'guilloche-curved-rays',
+    'guilloche-barley',
+    'guilloche-scallops',
   ],
   motif: [
     'grained',
@@ -104,6 +112,10 @@ export const REFERENCE_GLOSS: Readonly<Record<DialTexture, DialGloss>> = {
   'guilloche-honeycomb': 'satin',
   'guilloche-rice': 'satin',
   'guilloche-fans': 'satin',
+  'guilloche-checkerboard': 'satin',
+  'guilloche-curved-rays': 'satin',
+  'guilloche-barley': 'satin',
+  'guilloche-scallops': 'satin',
   perlage: 'satin',
   azure: 'satin',
 };

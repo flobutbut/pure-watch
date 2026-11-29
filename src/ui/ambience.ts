@@ -154,6 +154,10 @@ export function ambienceFor(dialConfig: { finish: string; color: string }): Ambi
     case 'guilloche-honeycomb':
     case 'guilloche-rice':
     case 'guilloche-fans':
+    case 'guilloche-checkerboard':
+    case 'guilloche-curved-rays':
+    case 'guilloche-barley':
+    case 'guilloche-scallops':
     case 'perlage':
     case 'clous-de-paris':
     case 'linen':
@@ -175,6 +179,10 @@ export function ambienceFor(dialConfig: { finish: string; color: string }): Ambi
         'guilloche-honeycomb': `repeating-linear-gradient(60deg, ${line} 0px 1px, transparent 1px 18px), repeating-linear-gradient(-60deg, ${line} 0px 1px, transparent 1px 18px), repeating-linear-gradient(0deg, ${line} 0px 1px, transparent 1px 18px)`,
         'guilloche-rice': `repeating-linear-gradient(30deg, ${line} 0px 2px, transparent 2px 8px), repeating-linear-gradient(-30deg, ${line} 0px 1px, transparent 1px 14px)`,
         'guilloche-fans': `repeating-radial-gradient(ellipse at 50% 100%, ${line} 0px 1px, transparent 1px 10px)`,
+        'guilloche-checkerboard': `repeating-linear-gradient(0deg, ${line} 0px 1px, transparent 1px 22px), repeating-linear-gradient(90deg, ${line} 0px 1px, transparent 1px 22px)`,
+        'guilloche-curved-rays': `repeating-conic-gradient(from 12deg at 50% 46%, ${line} 0deg 0.75deg, transparent 0.75deg 8.57deg)`,
+        'guilloche-barley': `repeating-linear-gradient(90deg, ${line} 0px 1px, transparent 1px 9px), repeating-linear-gradient(65deg, ${line} 0px 1px, transparent 1px 20px)`,
+        'guilloche-scallops': `repeating-radial-gradient(circle at 50% 50%, ${line} 0px 1px, transparent 1px 9px), repeating-conic-gradient(at 50% 50%, ${line} 0deg 0.5deg, transparent 0.5deg 8.18deg)`,
         perlage: `repeating-radial-gradient(circle at 45% 50%, ${line} 0px 1px, transparent 1px 4px)`,
         'clous-de-paris': `repeating-linear-gradient(45deg, ${line} 0px 1px, transparent 1px 10px), repeating-linear-gradient(-45deg, ${line} 0px 1px, transparent 1px 10px)`,
         linen: `repeating-linear-gradient(0deg, ${line} 0px 1px, transparent 1px 5px), repeating-linear-gradient(90deg, ${line} 0px 1px, transparent 1px 7px)`,

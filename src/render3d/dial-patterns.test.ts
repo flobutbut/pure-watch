@@ -106,6 +106,63 @@ it('cuts closed hexagonal cells and elongated rice grains on staggered rows', ()
   );
 });
 
+it('turns the striations by 90 degrees between adjacent checkerboard squares', () => {
+  const sample = (x: number, y: number) => dialPatternHeight('guilloche-checkerboard', x, y);
+  expect(sample(0.45, 0.45)).toBeCloseTo(sample(0.45, 0.675));
+  expect(sample(0.675, 0.45)).toBeGreaterThan(sample(0.45, 0.45));
+  expect(sample(2.25, 0.45)).toBeCloseTo(sample(2.475, 0.45));
+  expect(sample(2.25, 0.675)).toBeGreaterThan(sample(2.25, 0.45));
+});
+
+it('joins the curved rays across the angular seam and softens their centre', () => {
+  const sample = (r: number, a: number) =>
+    dialPatternHeight('guilloche-curved-rays', r * Math.cos(a), r * Math.sin(a));
+  const period = (Math.PI * 2) / 42;
+  expect(sample(0.8, 0.3)).toBe(0.5);
+  for (const radius of [5, 12, 18]) {
+    const crest = 1.05 * (1 - Math.exp(-radius / 11)) + 0.74 * period;
+    expect(sample(radius, crest)).toBeCloseTo(0.9);
+    expect(sample(radius, crest + period / 2)).toBeLessThan(0.4);
+    expect(sample(radius, Math.PI - 1e-8)).toBeCloseTo(sample(radius, -Math.PI + 1e-8), 5);
+  }
+});
+
+it('tapers the barleycorn relief towards the tips and offsets adjacent columns', () => {
+  const sample = (x: number, y: number) => dialPatternHeight('guilloche-barley', x, y);
+  expect(sample(0, 0)).toBeCloseTo(sample(0.81, 0.875));
+  expect(sample(0, 0.6)).toBeGreaterThan(sample(0.81, 0));
+  expect(sample(0.27, 0)).toBeGreaterThan(sample(0.27, 0.5));
+  expect(sample(0.27, 0.5)).toBe(0.08);
+});
+
+it('forms rounded scallops around the dial centre with continuous joins', () => {
+  const sample = (r: number, a: number) =>
+    dialPatternHeight('guilloche-scallops', r * Math.cos(a), r * Math.sin(a));
+  const period = (Math.PI * 2) / 44;
+  const crest = (10 + 0.57 + 0.5) * 0.7;
+  expect(sample(0, 0)).toBe(0.5);
+  expect(sample(crest, 0)).toBeCloseTo(0.91);
+  expect(sample(crest, period / 2)).toBeLessThan(0.2);
+  expect(sample(crest - 0.35, period / 2)).toBeCloseTo(0.91);
+  expect(sample(crest, period / 4)).toBeCloseTo(sample(crest, -period / 4));
+  expect(sample(crest, period / 2 - 1e-8)).toBeCloseTo(sample(crest, period / 2 + 1e-8), 6);
+  expect(sample(crest, Math.PI)).toBeCloseTo(sample(crest, -Math.PI), 10);
+});
+
+it('keeps the scallop texture centred on the main dial when small seconds moves', () => {
+  vi.spyOn(textures, 'radialOcclusionTexture').mockReturnValue(new THREE.CanvasTexture());
+  const lib = new MaterialLibrary();
+  const config = defaultConfig();
+  config.dial.texture = 'guilloche-scallops';
+  const { normalMap } = lib.dial(config);
+  expect(normalMap).toBeTruthy();
+  for (const position of ['6h', '9h']) {
+    config.complications = [{ type: 'small-seconds', position }];
+    expect(lib.dial(config).normalMap).toBe(normalMap);
+  }
+  lib.dispose();
+});
+
 it.each(DIAL_PATTERN_FINISHES)(
   '%s: colourable material on all shapes, maps shared by colours and fitted to size',
   (finish) => {

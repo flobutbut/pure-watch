@@ -68,6 +68,7 @@ if (handScope) {
     'art-deco': 'Art déco',
     skeleton: 'Ajourées',
     cathedral: 'Cathédrale',
+    oblong: 'Oblongues',
   };
   for (const id of HAND_SETS) select.add(new Option(names[id] ?? id, id));
   select.value = config.hands.set;

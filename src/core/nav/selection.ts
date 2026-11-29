@@ -75,6 +75,10 @@ export function applyVariant(config: WatchConfig, row: RowDef, variantIndex: num
         ...next.hands,
         hour: { ...next.hands.hour, style: 'match' },
         minute: { ...next.hands.minute, style: 'match' },
+        second:
+          next.hands.set === 'oblong' && next.hands.second.style !== 'none'
+            ? { ...next.hands.second, style: 'oblong', counterweight: false }
+            : next.hands.second,
       },
     };
   if (row.id === 'case-size' && next.case.diameterMm !== config.case.diameterMm) {

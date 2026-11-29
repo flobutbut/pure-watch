@@ -213,6 +213,7 @@ export interface HandsConfig {
       | 'teardrop'
       | 'ring-tail'
       | 'lightning'
+      | 'oblong'
       | 'none'
     >;
     /** Couleur laquée, ou « match » : même matière que les aiguilles. */
