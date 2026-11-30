@@ -53,6 +53,10 @@ Treize finitions de cadran, dont six nouvelles surfaces texturées : [comparaiso
 
 Rendu studio par lancer de rayons, calculé dans le navigateur : bouton **Rendu studio** de l’en-tête, ou [`/studio.html`](http://127.0.0.1:5173/studio.html) suivi du `#…` d’une configuration. [Banc, viseur et limites](documentation/studio-render/README.md).
 
+## Mesure d’audience
+
+PostHog (UE), avec bandeau de consentement : visites, options choisies et partages. [Événements, consentement et activation](documentation/mesure-audience.md).
+
 ## Langues
 
 Le site existe en français et en anglais. Au premier passage, il suit la langue du navigateur (anglais si ni le français ni l’anglais ne sont demandés) ; le sélecteur « FR · EN » du pied de page change de langue et retient le choix. Textes : [`src/core/i18n/messages.ts`](src/core/i18n/messages.ts) ; noms anglais du catalogue : [`src/core/i18n/catalog-en.ts`](src/core/i18n/catalog-en.ts) (un test signale toute ligne ou variante nouvelle sans traduction).

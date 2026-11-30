@@ -14,8 +14,10 @@
     /** PNG of the 3D watch as currently shown; null until the 3D view is mounted. */
     capture: (() => Promise<Blob>) | null;
     onclose: () => void;
+    /** A way of sharing used (network, email, link copied…), for audience measurement. */
+    onaction?: (method: string) => void;
   }
-  let { url, prompt, capture, onclose }: Props = $props();
+  let { url, prompt, capture, onclose, onaction }: Props = $props();
 
   const TITLE = $derived(t().share.shareTitle);
   const TEXT = $derived(t().share.shareText);
@@ -72,6 +74,7 @@
     clearTimeout(resetTimer);
     try {
       await navigator.clipboard.writeText(url);
+      onaction?.('copy_link');
       copyState = 'copied';
       resetTimer = setTimeout(() => (copyState = 'idle'), 2500);
     } catch {
@@ -85,6 +88,7 @@
     clearTimeout(promptTimer);
     try {
       await navigator.clipboard.writeText(prompt);
+      onaction?.('copy_prompt');
       promptState = 'copied';
       promptTimer = setTimeout(() => (promptState = 'idle'), 2500);
     } catch {
@@ -104,6 +108,7 @@
       link.click();
       setTimeout(() => URL.revokeObjectURL(href), 1000);
       captureState = 'saved';
+      onaction?.('capture');
     } catch {
       captureState = 'failed';
     }
@@ -112,6 +117,7 @@
   async function shareNative() {
     try {
       await navigator.share({ title: TITLE, text: TEXT, url });
+      onaction?.('native');
       onclose();
     } catch {
       // Une annulation de la feuille native laisse simplement le panneau ouvert.
@@ -136,6 +142,7 @@
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t().share.on(network.name)}
+            onclick={() => onaction?.(network.name.toLowerCase())}
           >
             <span class="disc">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d={network.icon} /></svg>
@@ -145,7 +152,7 @@
         </li>
       {/each}
       <li>
-        <a href={mailto} aria-label={t().share.byEmail}>
+        <a href={mailto} aria-label={t().share.byEmail} onclick={() => onaction?.('email')}>
           <span class="disc">
             <svg viewBox="0 0 24 24" class="stroke" aria-hidden="true">
               <rect x="3" y="5.5" width="18" height="13" rx="2" />

@@ -8,6 +8,7 @@
     encodeConfigHash,
     opensPreview,
     readConfigUrl,
+    sharedLinkId,
     shareUrl as sharedLink,
   } from './core/config/url';
   import { bezelAngle } from './core/config/bezel';
@@ -43,6 +44,16 @@
   import { bootStage, bootTheme } from './ui/boot';
   import { localizeCatalog } from './core/i18n/catalog-en';
   import { i18n, t } from './ui/i18n.svelte';
+  import CookieBanner from './ui/CookieBanner.svelte';
+  import {
+    analyticsEnabled,
+    cookies,
+    newShareId,
+    setConfiguration,
+    startAnalytics,
+    track,
+    trackVariant,
+  } from './ui/analytics.svelte';
 
   const catalog = parseCatalog(rawCatalog);
   // Same rows, ids and values in every language: only the names change.
@@ -53,6 +64,18 @@
   /** A received link opens straight on the 3D preview (the address bar then drops the marker). */
   const initialPreview = opensPreview(new URL(location.href));
   const initialConfig = initialLink.config;
+  /**
+   * Visite arrivée par un lien : la configuration reçue et, s'il y en a un, le partage d'origine.
+   * L'adresse garde toujours la montre en cours : un rechargement ou un retour arrière n'est pas
+   * une arrivée par lien.
+   */
+  const navigation = performance.getEntriesByType('navigation')[0] as
+    PerformanceNavigationTiming | undefined;
+  const landing = {
+    landing_config: location.hash.length > 1 && (navigation?.type ?? 'navigate') === 'navigate',
+    from_share: initialPreview,
+    share_id: sharedLinkId(new URL(location.href)),
+  };
   let linkNotice = $state(initialLink.notice);
   let lastConfigUrl = location.href;
   let config = $state.raw(initialConfig);
@@ -73,16 +96,26 @@
     ),
   );
   const rowViews = $derived(toRowViews(rows));
-  /** Share panel open beside the 3D watch; `opened`: the 3D view was opened for it. */
-  let sharing = $state<{ opened: boolean } | null>(null);
+  /**
+   * Share panel open beside the 3D watch; `opened`: the 3D view was opened for it. `id` marks
+   * the links handed out from this opening, so the visits they bring can be counted.
+   */
+  let sharing = $state<{ opened: boolean; id: string } | null>(null);
   /** Identity card open beside the 3D watch; `opened`: the 3D view was opened for it. */
   let card = $state<{ opened: boolean } | null>(null);
-  const shareUrl = $derived(sharedLink(config, new URL(location.href)).href);
+  const shareUrl = $derived(
+    sharedLink(config, new URL(location.href), analyticsEnabled ? sharing?.id : undefined).href,
+  );
   /** Le banc de rendu studio ouvre la montre en cours (studio.html#…). */
   const studioLink = $derived(configUrl(config, new URL('/studio.html', location.href)).href);
   const share = $derived(
     sharing
-      ? { url: shareUrl, prompt: generationPrompt(rows, config, shareUrl, i18n.locale) }
+      ? {
+          url: shareUrl,
+          prompt: generationPrompt(rows, config, shareUrl, i18n.locale),
+          onaction: (method: string) =>
+            track('configuration_shared', { method, share_id: sharing?.id }),
+        }
       : null,
   );
   const initialRows = visibleRows(catalog.rows, initialConfig);
@@ -182,6 +215,7 @@
       selectionByRow: syncSelection(catalog, before, next, nav.selectionByRow, ''),
     };
     linkNotice = '';
+    track('settings_saved', { panel: rows[nav.activeRow]?.id ?? '', from: 'preview' });
   }
 
   /** Tool button and R key in the preview: shows or hides the row's settings. */
@@ -226,6 +260,7 @@
       };
       linkNotice = '';
       announcement = t().app.dimensionsSaved;
+      track('settings_saved', { panel: 'dimensions', from: 'grid' });
     }
     dropEditor();
   }
@@ -239,6 +274,7 @@
     if (next && encodeConfigHash(next) !== encodeConfigHash(config)) {
       const before = config;
       config = next;
+      track('settings_saved', { panel: colorTarget, from: 'grid' });
       nav = {
         ...nav,
         selectionByRow: syncSelection(catalog, before, next, nav.selectionByRow, ''),
@@ -320,8 +356,37 @@
     announcement = t().app.linkLoaded;
   }
 
+  /**
+   * Mesure d'audience : la montre en cours (code du lien et option retenue sur chaque ligne
+   * affichée) accompagne les événements suivants. Regroupé : les curseurs changent la
+   * configuration plusieurs fois par seconde.
+   */
+  $effect(() => {
+    if (!analyticsEnabled) return;
+    const shown = config;
+    const shownRows = rows;
+    const timer = setTimeout(() => {
+      const selection = selectionFromConfig(catalog, shown);
+      setConfiguration(
+        encodeConfigHash(shown).slice(1),
+        Object.fromEntries(
+          shownRows.map((row) => [row.id, row.variants[selection[row.id] ?? -1]?.id ?? 'custom']),
+        ),
+      );
+    }, 1000);
+    return () => clearTimeout(timer);
+  });
+
   // Three.js n'est chargé qu'après le premier affichage (chargement paresseux, spec §9.8).
   onMount(() => {
+    const config_code = encodeConfigHash(initialConfig).slice(1);
+    startAnalytics({ ...landing, config_code });
+    if (landing.landing_config)
+      track('link_opened', {
+        via: landing.from_share ? 'share' : 'link',
+        share_id: landing.share_id,
+        config_code,
+      });
     window.addEventListener('hashchange', followConfigUrl);
     window.addEventListener('popstate', followConfigUrl);
     let disposed = false;
@@ -359,6 +424,7 @@
       config = applyVariant(config, row, index);
       selectionByRow = syncSelection(catalog, before, config, selectionByRow, row.id);
       linkNotice = '';
+      if (config !== before) trackVariant(row.id, row.variants[index]?.id ?? String(index));
     }
     // Une ligne a pu apparaître ou disparaître : on retrouve la ligne active par son identifiant.
     nav = {
@@ -427,7 +493,8 @@
     const panel = openPanel();
     if (!panel) return;
     card = null;
-    sharing = panel;
+    sharing = { ...panel, id: newShareId() };
+    track('share_opened', { share_id: sharing.id });
   }
 
   /** The header's card button: opens the 3D view with the identity card beside it. */
@@ -544,6 +611,9 @@
     colorEditing={editing}
     sheetShown={cardShown}
   />
+  {#if analyticsEnabled && (cookies.consent === 'pending' || cookies.asking)}
+    <CookieBanner />
+  {/if}
   <Grid
     {rows}
     {nav}
