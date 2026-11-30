@@ -2,6 +2,7 @@
   import AboutDialog from './AboutDialog.svelte';
   import { LOCALES } from '../core/i18n/locale';
   import { i18n, setLocale, t } from './i18n.svelte';
+  import { analyticsEnabled, cookies } from './analytics.svelte';
 
   let {
     sharing,
@@ -127,6 +128,11 @@
     >
       {t().chrome.about}
     </button>
+    {#if analyticsEnabled}
+      <button class="about-button" onclick={() => (cookies.asking = !cookies.asking)}>
+        {t().chrome.cookies}
+      </button>
+    {/if}
     <div class="language" role="group" aria-label={t().chrome.language}>
       {#each LOCALES as locale (locale)}
         <button

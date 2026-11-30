@@ -64,7 +64,7 @@
     /** Signale l'affichage d'un panneau à côté de la montre (le pied de page lui laisse la place). */
     onpanel?: (shown: boolean) => void;
     /** Share panel, shown beside the watch in place of the identity card. */
-    share?: { url: string; prompt: string } | null;
+    share?: { url: string; prompt: string; onaction?: (method: string) => void } | null;
     /** `back`: also leave the 3D view if it was opened for sharing. */
     onshareclose?: (back: boolean) => void;
     /** Background the screenshot is laid on (the page's base colour). */
@@ -753,6 +753,7 @@
       <ShareDialog
         url={share.url}
         prompt={share.prompt}
+        onaction={share.onaction}
         {capture}
         onclose={() => onshareclose?.(true)}
       />

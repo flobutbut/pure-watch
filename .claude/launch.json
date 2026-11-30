@@ -6,6 +6,22 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--", "--port", "5173", "--strictPort"],
       "port": 5173
+    },
+    {
+      "name": "epure-analytics",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "VITE_POSTHOG_DEV=true",
+        "VITE_POSTHOG_KEY=phc_local_verification",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
     }
   ]
 }

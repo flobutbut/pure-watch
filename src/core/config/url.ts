@@ -557,21 +557,34 @@ export function readConfigUrl(url: URL, catalog: Catalog): ConfigLink {
  */
 const PREVIEW_PARAM = 'view';
 const PREVIEW_VALUE = '3d';
+/** Identifies one share (mesure d'audience): read at load, then dropped like the marker. */
+const SHARE_PARAM = 's';
 
 /** Preserve route and unrelated diagnostics; the pilot name no longer owns the configuration. */
 export function configUrl(config: WatchConfig, source: URL): URL {
   const url = new URL(source.href);
   url.searchParams.delete('pilot');
   url.searchParams.delete(PREVIEW_PARAM);
+  url.searchParams.delete(SHARE_PARAM);
   url.hash = encodeConfigHash(config);
   return url;
 }
 
-/** The link handed to someone else: the configuration, opening on the 3D preview. */
-export function shareUrl(config: WatchConfig, source: URL): URL {
+/**
+ * The link handed to someone else: the configuration, opening on the 3D preview. `shareId`
+ * tells the visits that link brings apart from other shares of the same watch.
+ */
+export function shareUrl(config: WatchConfig, source: URL, shareId?: string): URL {
   const url = configUrl(config, source);
   url.searchParams.set(PREVIEW_PARAM, PREVIEW_VALUE);
+  if (shareId) url.searchParams.set(SHARE_PARAM, shareId);
   return url;
+}
+
+/** The share a received link comes from, if it carries one. */
+export function sharedLinkId(url: URL): string | null {
+  const id = url.searchParams.get(SHARE_PARAM);
+  return id && /^[a-z0-9]{1,24}$/.test(id) ? id : null;
 }
 
 export function opensPreview(url: URL): boolean {

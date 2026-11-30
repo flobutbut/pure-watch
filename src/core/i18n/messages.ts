@@ -33,7 +33,16 @@ const fr = {
     touchInspect: 'Glisser pour tourner · Pincer pour zoomer',
     touchGrid: 'Glisser pour explorer · Toucher la montre pour la voir en 3D',
     about: 'À propos',
+    cookies: 'Cookies',
     language: 'Langue',
+  },
+  cookies: {
+    label: 'Mesure d’audience',
+    text: 'Épure compte ses visites, les options choisies et les partages pour s’améliorer. Avec votre accord, un cookie relie vos visites entre elles ; sans, la mesure reste anonyme et sans cookie.',
+    accept: 'Accepter',
+    refuse: 'Refuser',
+    current: (granted: boolean): string =>
+      granted ? 'Choix actuel : cookies acceptés.' : 'Choix actuel : cookies refusés.',
   },
   about: {
     title: 'À propos d’Épure',
@@ -55,7 +64,7 @@ const fr = {
       'Les montres présentées sont des créations virtuelles : les rendus sont indicatifs et non contractuels. Épure ne vend aucun produit et n’est affilié à aucune marque horlogère.',
     privacy: 'Données personnelles',
     privacyText:
-      'Aucun compte, aucun cookie. Votre configuration est enregistrée uniquement dans le lien de la page et ne quitte pas votre navigateur, sauf si vous choisissez de la partager. Une mesure d’audience anonyme et agrégée (Vercel Web Analytics, sans cookie) permet de suivre la fréquentation du site.',
+      'Aucun compte, aucune donnée nominative. Votre configuration vit dans le lien de la page. Pour améliorer l’atelier, Épure mesure sa fréquentation, les options choisies et les partages (Vercel Web Analytics et PostHog, hébergé dans l’Union européenne). Un cookie ne sert à relier vos visites que si vous l’acceptez ; sinon la mesure reste anonyme et sans cookie. Le lien « Cookies » en bas de page permet de changer d’avis.',
     credits: 'Crédits',
     creditsText:
       'Rendu 3D avec Three.js. Polices Bebas Neue, Cinzel, Federant, Orbitron, Playfair Display et Poiret One, sous licence SIL Open Font License.',
@@ -503,7 +512,16 @@ const en: Messages = {
     touchInspect: 'Drag to rotate · Pinch to zoom',
     touchGrid: 'Drag to explore · Tap the watch to see it in 3D',
     about: 'About',
+    cookies: 'Cookies',
     language: 'Language',
+  },
+  cookies: {
+    label: 'Audience measurement',
+    text: 'Épure counts its visits, the options chosen and the shares in order to improve. With your consent, a cookie links your visits together; without it, measurement stays anonymous and cookie-free.',
+    accept: 'Accept',
+    refuse: 'Decline',
+    current: (granted: boolean): string =>
+      granted ? 'Current choice: cookies accepted.' : 'Current choice: cookies declined.',
   },
   about: {
     title: 'About Épure',
@@ -526,7 +544,7 @@ const en: Messages = {
       'The watches shown are virtual creations: renderings are for illustration only and not contractual. Épure sells no products and is not affiliated with any watch brand.',
     privacy: 'Personal data',
     privacyText:
-      'No account, no cookies. Your configuration is stored only in the page link and never leaves your browser unless you choose to share it. Anonymous, aggregated audience measurement (Vercel Web Analytics, cookie-free) is used to track site traffic.',
+      'No account, no personal details. Your configuration lives in the page link. To improve the workshop, Épure measures its traffic, the options chosen and the shares (Vercel Web Analytics and PostHog, hosted in the European Union). A cookie links your visits together only if you accept it; otherwise measurement stays anonymous and cookie-free. The “Cookies” link at the bottom of the page lets you change your mind.',
     credits: 'Credits',
     creditsText:
       '3D rendering with Three.js. Bebas Neue, Cinzel, Federant, Orbitron, Playfair Display and Poiret One typefaces, under the SIL Open Font License.',

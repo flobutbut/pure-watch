@@ -16,6 +16,7 @@ import {
   opensPreview,
   readConfigUrl,
   shareUrl,
+  sharedLinkId,
 } from './url';
 
 const catalog = parseCatalog(rawCatalog);
@@ -269,6 +270,16 @@ describe('versioned watch links', () => {
     expect(opensPreview(own)).toBe(false);
     expect(own.searchParams.get('model')).toBe('geometry');
     expect(opensPreview(configUrl(cushionPilot(), source))).toBe(false);
+  });
+
+  it('carries a share identifier on shared links only, dropped once read', () => {
+    const source = new URL('https://example.test/?model=geometry#v1.e30');
+    const shared = shareUrl(cushionPilot(), source, 'k3x9a0');
+    expect(sharedLinkId(shared)).toBe('k3x9a0');
+    expect(readConfigUrl(shared, catalog).config).toEqual(cushionPilot());
+    expect(sharedLinkId(configUrl(cushionPilot(), shared))).toBeNull();
+    expect(sharedLinkId(shareUrl(cushionPilot(), source))).toBeNull();
+    expect(sharedLinkId(new URL('https://example.test/?s=<script>'))).toBeNull();
   });
 
   it('preserves the saved user configuration from the open browser', () => {
