@@ -10,6 +10,7 @@ import { dialContourFactor, dialRadiusAt } from '../core/geometry/dial-shape';
 import { crownAngle, watchDimensions } from '../core/geometry/dimensions';
 import { dateComplication } from '../core/config/date';
 import { MOVEMENTS } from '../core/movement/movements';
+import { caseOutline } from '../render3d/parts/case-envelope';
 import type { NodeId } from './tree';
 
 export interface VectorShape {
@@ -18,6 +19,10 @@ export interface VectorShape {
   /** Trait plus appuyé (contours principaux) ou fin (détails). */
   weight: 'strong' | 'thin';
   fill?: boolean;
+  /** Autres éléments que ce tracé représente aussi (la silhouette porte boîtier et cornes). */
+  also?: readonly NodeId[];
+  /** Trait pointillé : arête cachée ou contour de référence. */
+  dashed?: boolean;
 }
 
 export interface VectorDrawing {
@@ -54,6 +59,17 @@ function radial(clockAngle: number, from: number, to: number): string {
   return `M${f(from * s)},${f(from * c)}L${f(to * s)},${f(to * c)}`;
 }
 
+/** Contour vu de face du boîtier uni à ses cornes (y vers 12 h dans le modèle, vers le bas en SVG). */
+function unitedOutline(config: WatchConfig): string | null {
+  try {
+    const points = caseOutline(config, watchDimensions(config));
+    if (points.length < 3) return null;
+    return `M${points.map((p) => `${f(p.x)},${f(-p.y)}`).join('L')}Z`;
+  } catch {
+    return null;
+  }
+}
+
 export function vectorDrawing(config: WatchConfig): VectorDrawing {
   const d = watchDimensions(config);
   const shapes: VectorShape[] = [];
@@ -72,21 +88,6 @@ export function vectorDrawing(config: WatchConfig): VectorDrawing {
     { node: 'strap', d: rect(-strapW / 2, lugEnd - 2, strapW, strapLength + 2), weight: 'thin' },
   );
 
-  // Cornes : quatre barres de part et d'autre de l'entre-cornes, du boîtier à l'extrémité.
-  if (config.case.lugs !== 'none') {
-    const t = d.lugThickness;
-    const inner = d.lugWidth / 2;
-    const start = caseAt(Math.PI / 2) * 0.82;
-    let lugs = '';
-    for (const sx of [-1, 1])
-      for (const sy of [-1, 1]) {
-        const x = sx > 0 ? inner : -inner - t;
-        const y = sy > 0 ? start : -lugEnd;
-        lugs += rect(x, y, t, lugEnd - start);
-      }
-    shapes.push({ node: 'lugs', d: lugs, weight: 'strong' });
-  }
-
   // Couronne, à sa position.
   const angle = crownAngle(config.crown.position);
   const cr = d.crown;
@@ -104,7 +105,13 @@ export function vectorDrawing(config: WatchConfig): VectorDrawing {
   });
 
   // Boîtier, lunette et ouverture.
-  shapes.push({ node: 'case', d: contour(caseAt), weight: 'strong', fill: true });
+  // Silhouette d'un seul tenant, carrure et cornes unies, comme dans le configurateur
+  // (même contour que l'enveloppe 3D) ; la carrure seule reste en pointillés.
+  const silhouette = unitedOutline(config);
+  if (silhouette) {
+    shapes.push({ node: 'case', also: ['lugs'], d: silhouette, weight: 'strong', fill: true });
+    shapes.push({ node: 'case', d: contour(caseAt), weight: 'thin', dashed: true });
+  } else shapes.push({ node: 'case', d: contour(caseAt), weight: 'strong', fill: true });
   const opening = (a: number) => d.openingRadius * dialContourFactor(d, a);
   shapes.push({ node: 'bezel', d: contour(opening), weight: 'thin' });
   if (config.bezel.scale !== 'none' && config.bezel.insert !== 'none') {

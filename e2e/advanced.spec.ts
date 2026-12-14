@@ -23,7 +23,7 @@ test('le mode avancé part de la montre en cours et met le mouvement à l’épr
   // Les éléments hors sélection passent en transparence.
   const ghosted = page.locator('path[data-node="strap"]').first();
   await expect(ghosted).toHaveAttribute('opacity', '0.18');
-  await expect(page.locator('path[data-node="case"]')).toHaveAttribute('opacity', '1');
+  await expect(page.locator('path[data-node="case"]').first()).toHaveAttribute('opacity', '1');
 
   // Un boîtier de 30 mm ne loge plus le calibre : l'enveloppe passe au rouge.
   const diameter = page.locator('label.field.number', { hasText: 'Ø' }).locator('input');

@@ -38,8 +38,11 @@
     <path
       class="shape {shape.weight}"
       class:filled={shape.fill}
+      class:dashed={shape.dashed}
       d={shape.d}
-      opacity={!focus || focus.has(shape.node) ? 1 : GHOST_OPACITY}
+      opacity={!focus || [shape.node, ...(shape.also ?? [])].some((n) => focus.has(n))
+        ? 1
+        : GHOST_OPACITY}
       data-node={shape.node}
       onclick={(event) => {
         event.stopPropagation();
@@ -85,6 +88,10 @@
   }
   .shape.thin {
     stroke-width: 1;
+  }
+  .shape.dashed {
+    stroke-dasharray: 2 3;
+    pointer-events: none;
   }
   .shape.filled {
     fill: #fbfbfa;

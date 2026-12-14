@@ -72,6 +72,17 @@ describe('vue vectorielle', () => {
     expect(drawing.shapes.every((s) => !s.d.includes('NaN'))).toBe(true);
   });
 
+  it('dessine boîtier et cornes d’un seul contour, comme le configurateur', () => {
+    const config = sized(40);
+    const silhouette = vectorDrawing(config).shapes.find((s) => s.also?.includes('lugs'))!;
+    expect(silhouette.node).toBe('case');
+    // Le contour va jusqu'au bout des cornes, au-delà du rayon de la carrure.
+    const ys = [...silhouette.d.matchAll(/-?\d+(?:\.\d+)?,(-?\d+(?:\.\d+)?)/g)].map((m) =>
+      Math.abs(Number(m[1])),
+    );
+    expect(Math.max(...ys)).toBeGreaterThan(config.case.diameterMm / 2 + 2);
+  });
+
   it("n'a pas d'enveloppe pour le quartz générique", () => {
     expect(vectorDrawing({ ...base, movement: 'quartz' }).movementRadius).toBeNull();
   });
