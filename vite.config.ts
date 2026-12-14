@@ -14,6 +14,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         studio: 'studio.html',
+        advanced: 'advanced.html',
         ...(process.env.EPURE_REVIEW ? { review: 'review.html' } : {}),
       },
     },
