@@ -108,6 +108,8 @@
   );
   /** Le banc de rendu studio ouvre la montre en cours (studio.html#…). */
   const studioLink = $derived(configUrl(config, new URL('/studio.html', location.href)).href);
+  /** Le mode avancé part de la montre en cours (advanced.html#…). */
+  const advancedLink = $derived(configUrl(config, new URL('/advanced.html', location.href)).href);
   const share = $derived(
     sharing
       ? {
@@ -605,6 +607,7 @@
     sharing={sharing !== null}
     onshare={openShare}
     {studioLink}
+    {advancedLink}
     card={card !== null}
     oncard={openCard}
     inspecting={nav.mode === 'view3d' || nav.mode === 'opening3d'}

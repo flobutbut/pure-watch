@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test';
+test.setTimeout(90_000);
+
+test('le mode avancé part de la montre en cours et met le mouvement à l’épreuve', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'Mise en page de logiciel : écran large.');
+  await page.goto('/');
+  await expect(page.locator('#boot')).toBeHidden({ timeout: 15000 });
+  const entry = page.getByRole('link', { name: 'Ouvrir cette montre dans le mode avancé' });
+  const href = await entry.getAttribute('href');
+  // Le lien emporte la configuration en cours, comme le rendu studio.
+  expect(href).toMatch(/\/advanced\.html#.+/);
+  await entry.click();
+  await expect(page).toHaveURL(/\/advanced\.html#/);
+
+  // Trois panneaux : arborescence, vue, propriétés de l'élément sélectionné (le boîtier).
+  await expect(page.getByRole('tree', { name: 'Éléments' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Boîtier', level: 2 })).toBeVisible();
+  await expect(page.getByLabel('Bench de mouvements')).toBeVisible();
+  await expect(page.getByTestId('envelope-label')).toContainText('passe');
+
+  // Les éléments hors sélection passent en transparence.
+  const ghosted = page.locator('path[data-node="strap"]').first();
+  await expect(ghosted).toHaveAttribute('opacity', '0.18');
+  await expect(page.locator('path[data-node="case"]')).toHaveAttribute('opacity', '1');
+
+  // Un boîtier de 30 mm ne loge plus le calibre : l'enveloppe passe au rouge.
+  const diameter = page.locator('label.field.number', { hasText: 'Ø' }).locator('input');
+  await diameter.fill('30');
+  await diameter.press('Enter');
+  await expect(page.getByTestId('envelope-label')).toContainText('ne passe pas');
+  await expect(page.locator('.envelope')).toHaveAttribute('data-verdict', 'fail');
+
+  // Annuler rétablit la montre d'origine ; le retour au configurateur garde la montre modifiée.
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await expect(page.getByTestId('envelope-label')).toContainText('passe');
+  await expect(page.getByRole('link', { name: /Épure/ })).toHaveAttribute('href', /\/#.+/);
+});

@@ -8,6 +8,7 @@
     sharing,
     onshare,
     studioLink,
+    advancedLink,
     card,
     oncard,
     inspecting,
@@ -19,6 +20,8 @@
     onshare: () => void;
     /** Banc de rendu studio (studio.html) de la configuration en cours. */
     studioLink: string;
+    /** Mode avancé (advanced.html) de la configuration en cours. */
+    advancedLink: string;
     /** The identity card is open beside the 3D watch. */
     card: boolean;
     oncard: () => void;
@@ -54,6 +57,17 @@
     <span>ÉPURE</span>
   </div>
   <div class="actions">
+    <a
+      class="share-button studio-button advanced-button"
+      href={advancedLink}
+      aria-label={t().chrome.advancedLabel}
+      title={t().chrome.advancedLabel}
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 5h6v6H4zM14 13h6v6h-6zM10 8h4v5" />
+      </svg>
+      <span>{t().chrome.advanced}</span>
+    </a>
     <a
       class="share-button studio-button"
       href={studioLink}
