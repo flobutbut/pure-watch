@@ -33,9 +33,19 @@
   });
   onDestroy(() => stage?.dispose());
 
+  // Reconstruite au premier moment libre, jamais dans l'image qui suit le geste : la vue
+  // vectorielle se met à jour d'abord, la miniature suit.
   $effect(() => {
     if (!stage) return;
-    void stage.setConfig(config).then(() => (ready = true));
+    const target = stage;
+    const next = config;
+    const run = () => void target.setConfig(next).then(() => (ready = true));
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(run, { timeout: 1000 });
+      return () => cancelIdleCallback(id);
+    }
+    const id = setTimeout(run, 50);
+    return () => clearTimeout(id);
   });
   $effect(() => stage?.setFocus(focus));
   $effect(() => stage?.setEnvelope(config.movement, verdict));

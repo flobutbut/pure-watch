@@ -10,6 +10,7 @@ import { MOVEMENTS } from '../core/movement/movements';
 import { studioEnvironment, studioScene } from '../render3d/environment';
 import { MaterialLibrary } from '../render3d/materials';
 import { buildWatch, LAYERS, type Layer, type WatchModel } from '../render3d/watch';
+import { prepareEnvelope } from '../render3d/envelope-client';
 import type { Verdict } from './bench';
 
 import { ENVELOPE_COLORS, GHOST_OPACITY } from './look';
@@ -86,6 +87,10 @@ export class AdvancedStage {
   /** Reconstruit la montre ; les appels rapprochés ne gardent que la dernière configuration. */
   async setConfig(config: WatchConfig): Promise<void> {
     const ticket = ++this.building;
+    // L'enveloppe du boîtier (le calcul le plus lourd) se prépare dans un worker, comme
+    // dans le configurateur : la page continue de répondre pendant ce temps.
+    const envelope = await prepareEnvelope(config);
+    if (this.disposed || ticket !== this.building) return;
     // Une seule bibliothèque de matières tant que le mode nuit ne change pas : ses matières
     // (et leurs doubles transparents) servent d'une reconstruction à l'autre.
     if (!this.library || this.night !== config.view.night) {
@@ -94,7 +99,7 @@ export class AdvancedStage {
       this.night = config.view.night;
     }
     const library = this.library;
-    const model = buildWatch(config, library, { quality: 'fallback', live: true });
+    const model = buildWatch(config, library, { quality: 'fallback', live: true, envelope });
     await model.ready;
     if (this.disposed || ticket !== this.building) {
       model.dispose();
