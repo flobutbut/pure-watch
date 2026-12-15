@@ -21,6 +21,7 @@
   import Icon from './Icon.svelte';
   import { buildTree, findNode, flatten, type NodeId, type TreeNode } from './tree';
   import VectorView from './VectorView.svelte';
+  import type { VectorSide } from './vector';
   import Viewport3D from './Viewport3D.svelte';
 
   let { catalog, config: initial }: { catalog: Catalog; config: WatchConfig } = $props();
@@ -33,6 +34,7 @@
   let config = $state.raw<WatchConfig>(withAutoMovement(initial));
   let selected = $state<NodeId | null>('case');
   let mode = $state<'3d' | 'vector'>('vector');
+  let side = $state<VectorSide>('front');
   const collapsed = new SvelteSet<NodeId>();
 
   const tree = $derived(buildTree(catalog, config));
@@ -320,7 +322,22 @@
           onpick={(layer) => (selected = layer ? (LAYER_NODE[layer] ?? null) : null)}
         />
       {:else}
-        <VectorView {config} focus={focusNodes} {verdict} onpick={(id) => (selected = id)} />
+        <VectorView {config} focus={focusNodes} {verdict} {side} onpick={(id) => (selected = id)} />
+      {/if}
+
+      {#if mode === 'vector'}
+        <div class="segmented view-side" role="radiogroup" aria-label="Vue vectorielle">
+          {#each [{ value: 'front', label: 'Face' }, { value: 'side', label: 'Côté' }] as const as option (option.value)}
+            <button
+              role="radio"
+              aria-checked={side === option.value}
+              class:on={side === option.value}
+              onclick={() => (side = option.value)}
+            >
+              {option.label}
+            </button>
+          {/each}
+        </div>
       {/if}
 
       {#if current}
@@ -662,6 +679,16 @@
   .viewport > :global(svg) {
     position: absolute;
     inset: 0;
+  }
+  /* Face / Côté, posé dans le canvas en haut à droite. */
+  .view-side {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    padding: 2px;
+    border-radius: 6px;
+    background: var(--bg);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
   }
   .envelope-label {
     position: absolute;

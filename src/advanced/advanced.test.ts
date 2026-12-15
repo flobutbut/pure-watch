@@ -5,7 +5,7 @@ import { defaultConfig } from '../core/config/defaults';
 import type { WatchConfig } from '../core/config/types';
 import { autoMovement, bench, envelopeLabel, withAutoMovement } from './bench';
 import { buildTree, findNode, flatten } from './tree';
-import { vectorDrawing } from './vector';
+import { sideDrawing, vectorDrawing } from './vector';
 
 const catalog = parseCatalog(rawCatalog);
 const base = defaultConfig();
@@ -68,7 +68,7 @@ describe('vue vectorielle', () => {
     const nodes = new Set(drawing.shapes.map((s) => s.node));
     for (const id of ['case', 'dial', 'crown', 'strap', 'hour-minute'] as const)
       expect(nodes.has(id)).toBe(true);
-    expect(drawing.movementRadius).toBeCloseTo(13.7);
+    expect(drawing.envelope?.outline).toContain('A13.7,13.7');
     expect(drawing.shapes.every((s) => !s.d.includes('NaN'))).toBe(true);
   });
 
@@ -83,7 +83,26 @@ describe('vue vectorielle', () => {
     expect(Math.max(...ys)).toBeGreaterThan(config.case.diameterMm / 2 + 2);
   });
 
+  it('montre le début du bracelet et ses barrettes, de face comme de côté', () => {
+    for (const drawing of [vectorDrawing(sized(40)), sideDrawing(sized(40))]) {
+      const strap = drawing.shapes.filter((s) => s.node === 'strap');
+      // Deux brins (bande et bout ouvert) et deux barrettes au moins.
+      expect(strap.length).toBeGreaterThanOrEqual(6);
+      expect(drawing.shapes.every((s) => !s.d.includes('NaN'))).toBe(true);
+    }
+  });
+
+  it('de côté, loge le calibre sous le cadran et cote la hauteur', () => {
+    const drawing = sideDrawing({ ...sized(40, 12), movement: 'nh35' });
+    expect(drawing.envelope?.outline).toMatch(/^M/);
+    expect(drawing.dimension.label).toBe('H 12');
+    const nodes = new Set(drawing.shapes.map((s) => s.node));
+    for (const id of ['case', 'bezel', 'crystal', 'crown', 'strap'] as const)
+      expect(nodes.has(id)).toBe(true);
+  });
+
   it("n'a pas d'enveloppe pour le quartz générique", () => {
-    expect(vectorDrawing({ ...base, movement: 'quartz' }).movementRadius).toBeNull();
+    expect(vectorDrawing({ ...base, movement: 'quartz' }).envelope).toBeNull();
+    expect(sideDrawing({ ...base, movement: 'quartz' }).envelope).toBeNull();
   });
 });

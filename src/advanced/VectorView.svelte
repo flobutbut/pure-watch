@@ -4,25 +4,26 @@
    * transparence ; l'enveloppe du mouvement reste au centre, verte ou rouge.
    */
   import type { WatchConfig } from '../core/config/types';
-  import { formatNumber } from '../core/i18n/locale';
   import type { Verdict } from './bench';
   import { ENVELOPE_COLORS, GHOST_OPACITY } from './look';
   import type { NodeId } from './tree';
-  import { vectorDrawing } from './vector';
+  import { sideDrawing, vectorDrawing, type VectorSide } from './vector';
 
   interface Props {
     config: WatchConfig;
     /** Éléments mis en avant (la sélection et ses descendants) ; null : toute la montre. */
     focus: ReadonlySet<NodeId> | null;
     verdict: Verdict;
+    /** Face (cadran) ou côté (profil depuis 3 h). */
+    side: VectorSide;
     onpick: (node: NodeId | null) => void;
   }
-  let { config, focus, verdict, onpick }: Props = $props();
+  let { config, focus, verdict, side, onpick }: Props = $props();
 
-  const drawing = $derived(vectorDrawing(config));
+  const drawing = $derived(side === 'side' ? sideDrawing(config) : vectorDrawing(config));
   const [x, y, w, h] = $derived(drawing.viewBox);
   const envelope = $derived(ENVELOPE_COLORS[verdict]);
-  const diameterFocus = $derived(!focus || focus.has('case'));
+  const dimensionFocus = $derived(!focus || focus.has(drawing.dimension.node));
 </script>
 
 <!-- Au clavier, l'arborescence sélectionne et Échap désélectionne : la souris s'ajoute ici. -->
@@ -37,7 +38,8 @@
   {#each drawing.shapes as shape, i (i)}
     <path
       class="shape {shape.weight}"
-      class:filled={shape.fill}
+      class:filled={shape.fill === 'light'}
+      class:dark={shape.fill === 'dark'}
       class:dashed={shape.dashed}
       d={shape.d}
       opacity={!focus || [shape.node, ...(shape.also ?? [])].some((n) => focus.has(n))
@@ -52,20 +54,21 @@
     />
   {/each}
 
-  <g class="dimension" opacity={diameterFocus ? 1 : GHOST_OPACITY}>
-    <path
-      d="M{-drawing.diameter.half},{drawing.diameter.y}H{drawing.diameter.half}M{-drawing.diameter
-        .half},{drawing.diameter.y - 1}v2M{drawing.diameter.half},{drawing.diameter.y - 1}v2"
-    />
-    <text x="0" y={drawing.diameter.y - 0.8} text-anchor="middle">
-      Ø {formatNumber(drawing.diameter.value, 'fr', 1)}
+  <g class="dimension" opacity={dimensionFocus ? 1 : GHOST_OPACITY}>
+    <path d={drawing.dimension.d} />
+    <text
+      x={drawing.dimension.x}
+      y={drawing.dimension.y}
+      text-anchor={side === 'side' ? 'start' : 'middle'}
+    >
+      {drawing.dimension.label}
     </text>
   </g>
 
-  {#if drawing.movementRadius}
+  {#if drawing.envelope}
     <g class="envelope" style:--envelope={envelope} data-verdict={verdict}>
-      <circle r={drawing.movementRadius} />
-      <path d="M-1.2,0H1.2M0,-1.2V1.2" />
+      <path class="outline" d={drawing.envelope.outline} />
+      <path d={drawing.envelope.axis} />
     </g>
   {/if}
 </svg>
@@ -96,7 +99,7 @@
   .shape.filled {
     fill: #fbfbfa;
   }
-  .shape.filled.thin {
+  .shape.dark {
     fill: #bdbdb8;
   }
   .dimension path {
@@ -112,14 +115,13 @@
   .envelope {
     pointer-events: none;
   }
-  .envelope circle,
   .envelope path {
     fill: none;
     stroke: var(--envelope);
     stroke-width: 1.4;
     vector-effect: non-scaling-stroke;
   }
-  .envelope circle {
+  .envelope .outline {
     stroke-dasharray: 5 4;
   }
 </style>
