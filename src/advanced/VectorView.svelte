@@ -30,6 +30,8 @@
     lugs?: boolean;
     /** Fin d'un glisser sur le profil ou les cornes : la montre modifiée. */
     onconfig?: (config: WatchConfig) => void;
+    /** Zoom à la molette et déplacement de la vue (pas dans l'encart). */
+    zoomable?: boolean;
   }
   let {
     config,
@@ -42,6 +44,7 @@
     profile = false,
     lugs = false,
     onconfig,
+    zoomable = true,
   }: Props = $props();
 
   // Pendant un glisser, la montre suit le contour en cours ; il n'est validé qu'au lâcher.
@@ -69,8 +72,88 @@
   const drawing = $derived(side === 'side' ? sideDrawing(shown) : vectorDrawing(shown));
   const editing = $derived(side === 'front' ? (draft ?? outline) : null);
   const R = $derived(config.case.diameterMm / 2);
-  /** Taille des poignées à l'écran, en mm du dessin. */
-  const knob = $derived(drawing.viewBox[2] / 170);
+
+  // Zoom : centre et facteur par rapport au cadrage d'ensemble ; null = tout voir.
+  const MAX_ZOOM = 16;
+  let view = $state.raw<{ cx: number; cy: number; zoom: number } | null>(null);
+  const box = $derived.by((): [number, number, number, number] => {
+    const [fx, fy, fw, fh] = drawing.viewBox;
+    if (!view) return [fx, fy, fw, fh];
+    const w = fw / view.zoom;
+    const h = fh / view.zoom;
+    return [view.cx - w / 2, view.cy - h / 2, w, h];
+  });
+  const zoom = $derived(view?.zoom ?? 1);
+  // Changer de face recadre l'ensemble.
+  $effect(() => {
+    void side;
+    view = null;
+  });
+  /** Taille des poignées à l'écran, en mm du dessin : constante quel que soit le zoom. */
+  const knob = $derived(box[2] / 170);
+
+  /** Point de l'écran en coordonnées du dessin. */
+  function toSvg(clientX: number, clientY: number): DOMPoint {
+    return new DOMPoint(clientX, clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+  }
+
+  /** Zoom d'un facteur autour d'un point du dessin, qui reste sous le curseur. */
+  function zoomAt(px: number, py: number, factor: number) {
+    const [bx, by, bw, bh] = box;
+    const next = Math.min(MAX_ZOOM, Math.max(1, zoom * factor));
+    if (next === 1) {
+      view = null;
+      return;
+    }
+    const k = zoom / next;
+    const cx = bx + bw / 2;
+    const cy = by + bh / 2;
+    view = { cx: px + (cx - px) * k, cy: py + (cy - py) * k, zoom: next };
+  }
+
+  // La molette (et le pincement du pavé tactile, qui arrive en molette avec Ctrl) zoome
+  // sous le curseur. Écouteur non passif : la page ne défile pas.
+  $effect(() => {
+    if (!zoomable) return;
+    const target = svg;
+    const wheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+      const speed = event.ctrlKey ? 0.01 : 0.002;
+      const factor = Math.exp(-event.deltaY * unit * speed);
+      const point = toSvg(event.clientX, event.clientY);
+      zoomAt(point.x, point.y, factor);
+    };
+    target.addEventListener('wheel', wheel, { passive: false });
+    return () => target.removeEventListener('wheel', wheel);
+  });
+
+  // Glisser hors d'un nœud (ou au bouton du milieu) déplace la vue zoomée.
+  let pan: { x: number; y: number; cx: number; cy: number; scale: number; moved: boolean } | null =
+    null;
+  function startPan(event: PointerEvent) {
+    if (!zoomable || !view || (event.button !== 0 && event.button !== 1)) return;
+    if (event.button === 1) event.preventDefault();
+    svg.setPointerCapture(event.pointerId);
+    pan = {
+      x: event.clientX,
+      y: event.clientY,
+      cx: view.cx,
+      cy: view.cy,
+      scale: svg.getScreenCTM()!.a,
+      moved: false,
+    };
+  }
+  function movePan(event: PointerEvent): boolean {
+    if (!pan || !view) return false;
+    const dx = event.clientX - pan.x;
+    const dy = event.clientY - pan.y;
+    if (!pan.moved && Math.hypot(dx, dy) < 3) return true;
+    pan.moved = true;
+    dragged = true;
+    view = { ...view, cx: pan.cx - dx / pan.scale, cy: pan.cy - dy / pan.scale };
+    return true;
+  }
 
   let svg: SVGSVGElement;
   let drag: { index: number; part: 'node' | 'in' | 'out'; start: OutlineNode } | null = null;
@@ -97,6 +180,7 @@
   }
 
   function move(event: PointerEvent) {
+    if (movePan(event)) return;
     if (profileDrag) {
       const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
         svg.getScreenCTM()!.inverse(),
@@ -135,6 +219,10 @@
   }
 
   function release() {
+    if (pan) {
+      pan = null;
+      return;
+    }
     if (profileDrag) {
       profileDrag = null;
       if (profileDraft && dragged) onconfig?.(profileDraft);
@@ -146,7 +234,7 @@
     if (draft && dragged) onoutline?.(draft);
     draft = null;
   }
-  const [x, y, w, h] = $derived(drawing.viewBox);
+  const [x, y, w, h] = $derived(box);
   const envelope = $derived(ENVELOPE_COLORS[verdict]);
   const dimensionFocus = $derived(!focus || focus.has(drawing.dimension.node));
 </script>
@@ -164,8 +252,10 @@
     if (dragged) dragged = false;
     else onpick(null);
   }}
+  onpointerdown={startPan}
   onpointermove={move}
   onpointerup={release}
+  ondblclick={() => (view = null)}
   onpointercancel={release}
 >
   {#each drawing.shapes as shape, i (i)}
@@ -181,7 +271,9 @@
       data-node={shape.node}
       onclick={(event) => {
         event.stopPropagation();
-        onpick(shape.node);
+        // Le clic qui termine un déplacement de la vue ne sélectionne pas.
+        if (dragged) dragged = false;
+        else onpick(shape.node);
       }}
       role="presentation"
     />
@@ -193,6 +285,7 @@
       x={drawing.dimension.x}
       y={drawing.dimension.y}
       text-anchor={side === 'side' ? 'start' : 'middle'}
+      font-size={1.6 / zoom}
     >
       {drawing.dimension.label}
     </text>
@@ -262,11 +355,36 @@
   {/if}
 </svg>
 
+{#if zoomable && view}
+  <button class="fit" onclick={() => (view = null)} title="Tout voir (double-clic)">
+    {Math.round(zoom * 100)} % · Ajuster
+  </button>
+{/if}
+
 <style>
+  .fit {
+    position: absolute;
+    top: 52px;
+    right: 16px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--bg);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+    font: inherit;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .fit:hover {
+    color: var(--text);
+  }
   .vector {
     width: 100%;
     height: 100%;
     display: block;
+    touch-action: none;
   }
   .shape {
     fill: none;
@@ -298,7 +416,6 @@
     fill: none;
   }
   .dimension text {
-    font-size: 1.6px;
     fill: #555;
   }
   .envelope {

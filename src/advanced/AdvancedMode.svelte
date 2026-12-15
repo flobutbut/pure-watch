@@ -416,6 +416,7 @@
             focus={focusNodes}
             {verdict}
             {side}
+            zoomable={false}
             onpick={(id) => (selected = id)}
           />
         </Inset>

@@ -71,6 +71,14 @@ test('le mode avancé part de la montre en cours et met le mouvement à l’épr
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect(lugToLug).toHaveValue(before);
 
+  // La molette zoome sous le curseur ; le bouton Ajuster recadre l'ensemble.
+  const svgBox = (await page.locator('svg.vector').first().boundingBox())!;
+  await page.mouse.move(svgBox.x + svgBox.width / 2, svgBox.y + svgBox.height / 3);
+  await page.mouse.wheel(0, -400);
+  await expect(page.getByRole('button', { name: /Ajuster/ })).toBeVisible();
+  await page.getByRole('button', { name: /Ajuster/ }).click();
+  await expect(page.getByRole('button', { name: /Ajuster/ })).toHaveCount(0);
+
   // L'encart s'agrandit à la poignée et intervertit les deux vues.
   const inset = page.getByTestId('inset');
   const insetBefore = (await inset.boundingBox())!;
