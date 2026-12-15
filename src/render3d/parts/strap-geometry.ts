@@ -42,6 +42,29 @@ export function roundHole(shape: THREE.Shape, x: number, s: number, radius: numb
   shape.holes.push(path);
 }
 
+/** A piece in flat strap coordinates, kept so that a new bend can reuse it. */
+interface FlatPiece {
+  /** Rigid hardware frame (s, z, sign) on the main builder, or null for the bent band. */
+  frame: [number, number, number] | null;
+  /** Flat positions and triangles: normals and texture coordinates are recomputed. */
+  position: Float32Array;
+  index: Uint16Array | Uint32Array | null;
+  material: THREE.Material;
+  name: string;
+  sign: number;
+  lift?: StrapSurface['lift'];
+}
+
+/**
+ * The flat pieces of a strap, independent of where it is attached. Extruding and
+ * tessellating them is most of the strap's cost; bending them again is a fraction of it.
+ */
+export interface FlatStrap {
+  pieces: FlatPiece[];
+  /** False when a piece could not be recorded relative to the main bend. */
+  valid: boolean;
+}
+
 /** Collect in flat coordinates, bend, then batch: detail never adds a draw call per stitch. */
 export class StrapBuilder {
   readonly root = Object.assign(new THREE.Group(), { name: 'strap' });
@@ -49,7 +72,35 @@ export class StrapBuilder {
     string,
     { name: string; material: THREE.Material; geometries: THREE.BufferGeometry[] }
   >();
+  private recording: FlatStrap | null = null;
+  private frame: [number, number, number] | null = null;
   constructor(readonly point: StrapPoint) {}
+
+  /** Keeps a flat copy of every piece built from now on (see `replay`). */
+  record(): FlatStrap {
+    this.recording = { pieces: [], valid: true };
+    return this.recording;
+  }
+
+  /** The same strap, bent along another attachment: only the bend is computed again. */
+  static replay(point: StrapPoint, flat: FlatStrap): StrapBuilder {
+    const main = new StrapBuilder(point);
+    const rigids = new Map<string, StrapBuilder>();
+    for (const piece of flat.pieces) {
+      let target = main;
+      if (piece.frame) {
+        const key = piece.frame.join(':');
+        target = rigids.get(key) ?? main.rigid(...piece.frame);
+        rigids.set(key, target);
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(piece.position.slice(), 3));
+      if (piece.index) geometry.setIndex(new THREE.BufferAttribute(piece.index.slice(), 1));
+      target.geometry(geometry, piece.material, piece.name, piece.sign, piece.lift);
+    }
+    for (const rigid of rigids.values()) main.absorb(rigid);
+    return main;
+  }
 
   geometry(
     geometry: THREE.BufferGeometry,
@@ -58,6 +109,16 @@ export class StrapBuilder {
     sign: number,
     lift?: StrapSurface['lift'],
   ): void {
+    if (this.recording)
+      this.recording.pieces.push({
+        frame: this.frame,
+        position: Float32Array.from(geometry.attributes.position!.array),
+        index: geometry.index ? (geometry.index.array as Uint16Array | Uint32Array).slice() : null,
+        material,
+        name,
+        sign,
+        lift,
+      });
     const pos = geometry.attributes.position!;
     const uv = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) {
@@ -208,13 +269,22 @@ export class StrapBuilder {
       .sub(this.point(0, s - 0.05, z, sign))
       .normalize();
     const normal = xAxis.clone().cross(tangent).normalize();
-    return new StrapBuilder((x, ss, zz) =>
+    const rigid = new StrapBuilder((x, ss, zz) =>
       origin
         .clone()
         .addScaledVector(xAxis, x)
         .addScaledVector(tangent, ss - s)
         .addScaledVector(normal, zz - z),
     );
+    if (this.recording) {
+      // Only frames on the main bend can be replayed.
+      if (this.frame) this.recording.valid = false;
+      else {
+        rigid.recording = this.recording;
+        rigid.frame = [s, z, sign];
+      }
+    }
+    return rigid;
   }
 
   absorb(builder: StrapBuilder): void {

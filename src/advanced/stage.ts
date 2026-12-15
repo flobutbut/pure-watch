@@ -40,11 +40,15 @@ export class AdvancedStage {
   private frame = 0;
   private disposed = false;
 
+  /** Miniature : impression du cadran en petit (moins à dessiner et à envoyer au GPU). */
+  private readonly printSize: number | undefined;
+
   constructor(
     private readonly canvas: HTMLCanvasElement,
     /** Miniature : pas de caméra à tourner, rendu plus léger. */
     interactive = true,
   ) {
+    this.printSize = interactive ? undefined : 512;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, interactive ? 2 : 1.5));
     this.renderer.toneMapping = THREE.NeutralToneMapping;
@@ -99,7 +103,12 @@ export class AdvancedStage {
       this.night = config.view.night;
     }
     const library = this.library;
-    const model = buildWatch(config, library, { quality: 'fallback', live: true, envelope });
+    const model = buildWatch(config, library, {
+      quality: 'fallback',
+      live: true,
+      envelope,
+      printSize: this.printSize,
+    });
     await model.ready;
     if (this.disposed || ticket !== this.building) {
       model.dispose();
@@ -107,11 +116,21 @@ export class AdvancedStage {
     }
     model.setAngles(handAngles(POSTER_TIME, 0));
     model.setBezelAngle(config.bezel.angleDeg ?? 0);
+    // Matières en place (doubles transparents compris), puis shaders compilés en parallèle
+    // avant le premier affichage : la première image ne fige plus la page.
+    // Les doubles transparents d'abord : sélectionner un élément ensuite ne compile plus rien.
+    this.applyFocus(model, []);
+    await this.renderer.compileAsync(model.root, this.camera, this.scene).catch(() => undefined);
+    this.applyFocus(model);
+    await this.renderer.compileAsync(model.root, this.camera, this.scene).catch(() => undefined);
+    if (this.disposed || ticket !== this.building) {
+      model.dispose();
+      return;
+    }
     this.model?.dispose();
     for (const old of this.retired.splice(0)) old.dispose();
     this.model = model;
     this.scene.add(model.root);
-    this.applyFocus();
     this.dirty = true;
   }
 
@@ -187,11 +206,11 @@ export class AdvancedStage {
     this.renderer.dispose();
   }
 
-  private applyFocus(): void {
-    if (!this.model) return;
+  private applyFocus(model = this.model, focus = this.focus): void {
+    if (!model) return;
     for (const layer of LAYERS) {
-      const ghosted = this.focus !== null && !this.focus.includes(layer);
-      this.model.layers[layer].traverse((object) => {
+      const ghosted = focus !== null && !focus.includes(layer);
+      model.layers[layer].traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
         if (!this.originals.has(object)) this.originals.set(object, object.material);
         const original = this.originals.get(object)!;

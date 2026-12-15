@@ -5,7 +5,13 @@ import { strapSettings, STRAP_LENGTHS } from '../../core/config/strap';
 import type { WatchDimensions } from '../../core/geometry/dimensions';
 import { shapeRadius } from '../../core/geometry/case-shape';
 import type { MaterialLibrary } from '../materials';
-import { StrapBuilder, roundedRect, roundHole } from './strap-geometry';
+import {
+  StrapBuilder,
+  roundedRect,
+  roundHole,
+  type FlatStrap,
+  type StrapPoint,
+} from './strap-geometry';
 import { strapHardware, strapSpringBar } from './strap-hardware';
 import {
   METAL_FIRST_LINK,
@@ -142,7 +148,7 @@ export function buildStrap(
     const e = ellipse(s);
     return { y: e.y, z: e.z + drop * (1 - ease((s - s0) / TILT_FADE)) };
   };
-  const builder = new StrapBuilder((x, s, z, sign) => {
+  const bend: StrapPoint = (x, s, z, sign) => {
     const p = centre(s),
       q = centre(s + 0.05),
       o = centre(s - 0.05),
@@ -150,7 +156,30 @@ export function buildStrap(
       dz = q.z - o.z,
       norm = Math.hypot(dy, dz);
     return V(x * sign, sign * (p.y - (z * dz) / norm), p.z + (z * dy) / norm);
-  });
+  };
+  // A leather, fabric or rubber strap is the same flat piece wherever it is attached:
+  // moving its seat (a lug edit) only bends it again. Metal links follow the case edge.
+  const flatKey =
+    !metal && !pocket
+      ? JSON.stringify([
+          strap,
+          config.case.lugs,
+          config.case.material,
+          config.case.finish,
+          config.case.treatment,
+          d.lugWidth,
+        ])
+      : null;
+  const flats = flatStraps.get(lib) ?? new Map<string, FlatStrap>();
+  flatStraps.set(lib, flats);
+  const flat = flatKey ? flats.get(flatKey) : undefined;
+  if (flat) {
+    const model = StrapBuilder.replay(bend, flat).finish();
+    remember(cache, scope, key, model);
+    return cloneStrap(model);
+  }
+  const builder = new StrapBuilder(bend);
+  const recording = flatKey ? builder.record() : null;
   const face = lib.strap(strap),
     edge = lib.strap(strap, false, 'edge'),
     lining = lib.strap(strap, false, 'lining');
@@ -570,11 +599,31 @@ export function buildStrap(
   }
   strapHardware(builder, config, strap, lib, lengths[0], widthAt, top);
   const model = builder.finish();
+  if (flatKey && recording?.valid) {
+    flats.set(flatKey, recording);
+    while (flats.size > FLAT_LIMIT) {
+      const oldest = flats.keys().next().value!;
+      flats.delete(oldest);
+    }
+  }
+  remember(cache, scope, key, model);
+  return cloneStrap(model);
+}
+
+/** Flat strap pieces per material library: a few straps, bent anew for each seat. */
+const FLAT_LIMIT = 3;
+const flatStraps = new WeakMap<MaterialLibrary, Map<string, FlatStrap>>();
+
+function remember(
+  cache: Map<string, THREE.Group>,
+  scope: StrapCacheScope,
+  key: string,
+  model: THREE.Group,
+) {
   cache.set(key, model);
   while (cache.size > LIMITS[scope]) {
     const oldest = cache.keys().next().value!;
     disposeTemplate(cache.get(oldest)!);
     cache.delete(oldest);
   }
-  return cloneStrap(model);
 }
