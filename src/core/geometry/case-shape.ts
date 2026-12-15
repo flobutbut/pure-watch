@@ -24,7 +24,29 @@ function superellipse(theta: number, a: number, b: number, n: number): number {
   return (c ** n + s ** n) ** (-1 / n);
 }
 
+/**
+ * Contours dessinés dans le mode avancé : table du rayon relatif sur un tour, enregistrée
+ * sous une clé de forme (`outline-…`, voir custom-shape.ts) que tout le reste du code
+ * manipule comme un nom de forme ordinaire.
+ */
+const CUSTOM_SHAPES = new Map<string, Float64Array>();
+
+export function registerShape(key: string, table: Float64Array): void {
+  CUSTOM_SHAPES.set(key, table);
+}
+
+function customRadius(table: Float64Array, theta: number): number {
+  const n = table.length;
+  const turn = Math.PI * 2;
+  const t = ((((theta % turn) + turn) % turn) / turn) * n;
+  const i = Math.floor(t);
+  const k = t - i;
+  return table[i % n]! * (1 - k) + table[(i + 1) % n]! * k;
+}
+
 export function shapeRadius(shape: string, theta: number): number {
+  const custom = CUSTOM_SHAPES.get(shape);
+  if (custom) return customRadius(custom, theta);
   switch (shape) {
     // Coussin : carré très arrondi, coins pleins.
     case 'cushion':

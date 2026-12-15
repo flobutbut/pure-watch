@@ -17,6 +17,7 @@ import { detailsSchema, cleanDetails } from './details';
 import { DIAL_TEXTURE_IDS } from './dial-finishes';
 import { METAL_SHADES } from './metals';
 import { V1_PREFIX, V2_PREFIX, decodeLinkPayload, encodeLinkPayload } from './link-codec';
+import { isOutlineShape, withRegisteredOutline } from '../geometry/custom-shape';
 
 // Wire defaults and identifiers are immutable for v1; link format 2 reuses them as they are.
 // Changing application defaults or reordering the catalog must never reinterpret an already
@@ -404,6 +405,20 @@ const FIELDS_V1: Readonly<Record<string, Field>> = {
       })
       .strict(),
   ),
+  // Contour dessiné dans le mode avancé ; `a` porte alors sa forme de départ.
+  bs: field(
+    'case.outline',
+    z
+      .object({
+        base: id,
+        nodes: z
+          .array(z.array(z.number().finite().min(-3).max(3)).length(6))
+          .min(4)
+          .max(64),
+        symmetry: z.object({ vertical: z.boolean(), horizontal: z.boolean() }).strict(),
+      })
+      .strict(),
+  ),
 };
 
 /** UI edits and schema parsing insert detail keys in different orders. Give shared links
@@ -421,6 +436,14 @@ function orderedDetails(value: unknown): unknown {
 /** Small default-free payload; colors, Unicode text and unexposed options are retained. */
 export function encodeConfigHash(config: WatchConfig): string {
   config = normalizeNumerals(normalizeLume(config));
+  // Un contour dessiné voyage avec sa forme de départ ; la clé `outline-…` reste locale.
+  if (config.case.outline && isOutlineShape(config.case.shape))
+    config = { ...config, case: { ...config.case, shape: config.case.outline.base } };
+  else if (config.case.outline) {
+    const { outline: stale, ...rest } = config.case;
+    void stale;
+    config = { ...config, case: rest };
+  }
   config = { ...config, details: cleanDetails(config.details) };
   const payload: Record<string, unknown> = {};
   for (const [key, descriptor] of Object.entries(FIELDS_V1)) {
@@ -527,7 +550,7 @@ export function decodeConfigHash(hash: string, catalog: Catalog): ConfigLink {
       (part) => Boolean(part.lume) && !lumePigment(part.lume),
     );
     return {
-      config: withoutSeconds(normalizeNumerals(normalizeLume(config))),
+      config: withRegisteredOutline(withoutSeconds(normalizeNumerals(normalizeLume(config)))),
       notice: adjusted ? ADJUSTED : '',
     };
   } catch {

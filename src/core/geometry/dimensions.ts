@@ -7,6 +7,7 @@
  */
 import { contourExtents, effectiveDialShape, fitAperture } from './dial-shape';
 import type { WatchConfig } from '../config/types';
+import { registerOutline } from './custom-shape';
 import { dialOpeningFactor } from '../config/dial-size';
 import { effectiveRehautProfile } from '../config/rehaut';
 import {
@@ -59,6 +60,9 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 export function watchDimensions(config: WatchConfig): WatchDimensions {
+  // Un contour dessiné doit être connu partout où la montre est construite (worker compris).
+  if (config.case.outline && config.case.shape.startsWith('outline-'))
+    registerOutline(config.case.outline);
   const diameter = config.case.diameterMm;
   const thickness = config.case.thicknessMm;
   const caseRadius = diameter / 2;

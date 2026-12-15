@@ -18,8 +18,21 @@ type Open<T extends string> = T | (string & {});
 export type HexColor = `#${string}`;
 export type ClockPosition = Open<'12h' | '3h' | '4h30' | '6h' | '9h' | '2h' | '4h'>;
 
+/** Nœud de Bézier du contour dessiné : position, poignée entrante, poignée sortante (x, y). */
+export type OutlineNode = [number, number, number, number, number, number];
+
+/** Contour de boîtier dessiné dans le mode avancé (voir geometry/custom-shape.ts). */
+export interface CaseOutline {
+  /** Forme prédéfinie de départ : elle fixe le nombre de nœuds. */
+  base: string;
+  nodes: OutlineNode[];
+  symmetry: { vertical: boolean; horizontal: boolean };
+}
+
 export interface CaseConfig {
   construction?: CaseConstruction;
+  /** Contour dessiné ; `shape` porte alors sa clé (`outline-…`). */
+  outline?: CaseOutline;
   shape: Open<'round' | 'cushion' | 'tonneau' | 'octagon' | 'square' | 'rectangle' | 'asymmetric'>;
   /** Legacy side profile; the upper surface is driven by construction.dome. */
   profile: Open<'straight' | 'curved' | 'faceted' | 'stepped'>;

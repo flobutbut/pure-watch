@@ -21,6 +21,8 @@
   import Icon from './Icon.svelte';
   import { buildTree, findNode, flatten, type NodeId, type TreeNode } from './tree';
   import VectorView from './VectorView.svelte';
+  import type { CaseOutline } from '../core/config/types';
+  import { isOutlineShape, outlineOf, withOutline } from '../core/geometry/custom-shape';
   import type { VectorSide } from './vector';
   import Viewport3D from './Viewport3D.svelte';
 
@@ -35,6 +37,26 @@
   let selected = $state<NodeId | null>('case');
   let mode = $state<'3d' | 'vector'>('vector');
   let side = $state<VectorSide>('front');
+  // Symétries du contour : actives par défaut, reprises du contour dessiné s'il y en a un.
+  // svelte-ignore state_referenced_locally
+  let symmetry = $state({
+    ...(initial.case.outline?.symmetry ?? { vertical: true, horizontal: true }),
+  });
+  const drawn = $derived(isOutlineShape(config.case.shape) && Boolean(config.case.outline));
+  /** Contour éditable : le boîtier sélectionné, en vue de face. */
+  const editedOutline = $derived<CaseOutline | null>(
+    selected === 'case' && mode === 'vector' && side === 'front'
+      ? { ...outlineOf(config), symmetry: { ...symmetry } }
+      : null,
+  );
+  const baseName = $derived(
+    catalog.rows
+      .find((row) => row.id === 'case-shape')
+      ?.variants.find((v) => v.value === outlineOf(config).base)?.i18n.name ?? '',
+  );
+  function resetOutline() {
+    commit({ ...config, case: { ...config.case, shape: outlineOf(config).base } });
+  }
   const collapsed = new SvelteSet<NodeId>();
 
   const tree = $derived(buildTree(catalog, config));
@@ -57,6 +79,12 @@
   });
 
   function commit(next: WatchConfig) {
+    // Une forme prédéfinie choisie remplace le contour dessiné.
+    if (next.case.outline && !isOutlineShape(next.case.shape)) {
+      const { outline: stale, ...rest } = next.case;
+      void stale;
+      next = { ...next, case: rest };
+    }
     const settled = auto ? withAutoMovement(next) : next;
     if (settled === config) return;
     past = [...past, config];
@@ -203,9 +231,14 @@
   <label class="field">
     <span class="field-label">{shortLabel(row.i18n.name)}</span>
     <select
-      value={String(variantIndexFromConfig(row, config))}
+      value={row.id === 'case-shape' && drawn
+        ? 'drawn'
+        : String(variantIndexFromConfig(row, config))}
       onchange={(e) => setRow(row, e.currentTarget.value)}
     >
+      {#if row.id === 'case-shape' && drawn}
+        <option value="drawn" disabled>Dessiné</option>
+      {/if}
       {#each row.variants as variant, i (i)}
         <option value={String(i)}>{variant.i18n.name}</option>
       {/each}
@@ -322,7 +355,15 @@
           onpick={(layer) => (selected = layer ? (LAYER_NODE[layer] ?? null) : null)}
         />
       {:else}
-        <VectorView {config} focus={focusNodes} {verdict} {side} onpick={(id) => (selected = id)} />
+        <VectorView
+          {config}
+          focus={focusNodes}
+          {verdict}
+          {side}
+          outline={editedOutline}
+          onoutline={(o) => commit(withOutline(config, o))}
+          onpick={(id) => (selected = id)}
+        />
       {/if}
 
       {#if mode === 'vector'}
@@ -406,6 +447,31 @@
           {@render dimension('lugWidthMm')}
           {@render dimension('lugToLugMm')}
           {#if dimensionError}<p class="field-error">{dimensionError}</p>{/if}
+        </section>
+        <section class="section">
+          <h3>Contour</h3>
+          <p class="hint-text">
+            {outlineOf(config).nodes.length} nœuds, fixés par la forme {baseName.toLowerCase()} :
+            {side === 'front' && mode === 'vector'
+              ? 'glissez-les sur la montre.'
+              : 'passez en vue vectorielle de face pour les déplacer.'}
+          </p>
+          {#each [{ key: 'vertical', label: 'Symétrie verticale' }, { key: 'horizontal', label: 'Symétrie horizontale' }] as const as axis (axis.key)}
+            <label class="switch field-switch">
+              <span>{axis.label}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={symmetry[axis.key]}
+                onchange={(e) => (symmetry[axis.key] = e.currentTarget.checked)}
+              />
+            </label>
+          {/each}
+          {#if drawn}
+            <button class="text-button" onclick={resetOutline}>
+              Revenir à la forme {baseName.toLowerCase()}
+            </button>
+          {/if}
         </section>
         <section class="section">
           <h3>Matière</h3>
@@ -949,6 +1015,25 @@
   }
   .notes li.warn :global(.icon) {
     color: var(--warn);
+  }
+  .hint-text {
+    margin: 0 0 4px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .field-switch {
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 12px;
+  }
+  .text-button {
+    align-self: flex-start;
+    font-size: 12px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    color: var(--text);
+    margin-top: 4px;
   }
   .empty {
     color: var(--muted);

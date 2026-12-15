@@ -184,7 +184,7 @@ function detailOf(spec: Spec, config: WatchConfig, byId: Map<string, RowDef>): s
     case 'watch':
       return config.dial.text.brand.trim() || 'Épure';
     case 'case':
-      return `${name('case-shape')} · ${mm(config.case.diameterMm)}`;
+      return `${config.case.outline && config.case.shape.startsWith('outline-') ? 'Dessiné' : name('case-shape')} · ${mm(config.case.diameterMm)}`;
     case 'lugs':
       return config.case.lugs === 'none'
         ? LUGS.none!

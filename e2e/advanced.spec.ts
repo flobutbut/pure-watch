@@ -32,6 +32,17 @@ test('le mode avancé part de la montre en cours et met le mouvement à l’épr
   await expect(page.getByTestId('envelope-label')).toContainText('ne passe pas');
   await expect(page.locator('.envelope')).toHaveAttribute('data-verdict', 'fail');
 
+  // Le contour du boîtier se dessine : un nœud tiré entraîne ses symétriques.
+  const node = page.getByTestId('outline-node').nth(1);
+  const box = (await node.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++)
+    await page.mouse.move(box.x + box.width / 2 + i * 4, box.y + box.height / 2 - i * 4);
+  await page.mouse.up();
+  await expect(page.getByRole('tree').getByText(/^Dessiné/)).toBeVisible();
+  await page.getByRole('button', { name: 'Annuler' }).click();
+
   // Annuler rétablit la montre d'origine ; le retour au configurateur garde la montre modifiée.
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect(page.getByTestId('envelope-label')).toContainText('passe');
