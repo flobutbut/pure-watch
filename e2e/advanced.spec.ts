@@ -57,6 +57,24 @@ test('le mode avancé part de la montre en cours et met le mouvement à l’épr
   await page.getByRole('button', { name: 'Annuler' }).click();
   await page.getByRole('radio', { name: 'Face' }).click();
 
+  // L'encart s'agrandit à la poignée et intervertit les deux vues.
+  const inset = page.getByTestId('inset');
+  const before = (await inset.boundingBox())!;
+  const grip = (await page.getByLabel("Agrandir l'encart").boundingBox())!;
+  await page.mouse.move(grip.x + 7, grip.y + 7);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 107, grip.y + 7, { steps: 5 });
+  await page.mouse.up();
+  expect((await inset.boundingBox())!.width).toBeGreaterThan(before.width + 50);
+  await page.getByRole('button', { name: 'Mettre la 3D en grand' }).click();
+  await expect(page.getByRole('radio', { name: '3D' })).toHaveAttribute('aria-checked', 'true');
+  await expect(inset.locator('svg.vector')).toBeVisible();
+  await page.getByRole('button', { name: 'Mettre le vectoriel en grand' }).click();
+  await expect(page.getByRole('radio', { name: 'Vectoriel' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+
   // Annuler rétablit la montre d'origine ; le retour au configurateur garde la montre modifiée.
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect(page.getByTestId('envelope-label')).toContainText('passe');

@@ -26,6 +26,7 @@
   import type { VectorSide } from './vector';
   import Viewport3D from './Viewport3D.svelte';
   import Thumbnail3D from './Thumbnail3D.svelte';
+  import Inset from './Inset.svelte';
 
   let { catalog, config: initial }: { catalog: Catalog; config: WatchConfig } = $props();
 
@@ -37,6 +38,10 @@
   let config = $state.raw<WatchConfig>(withAutoMovement(initial));
   let selected = $state<NodeId | null>('case');
   let mode = $state<'3d' | 'vector'>('vector');
+  /** Largeur de l'encart, gardée quand on intervertit les vues. */
+  let insetWidth = $state(200);
+  let thumbnailReady = $state(false);
+  const swapMode = () => (mode = mode === '3d' ? 'vector' : '3d');
   let side = $state<VectorSide>('front');
   // Symétries du contour : actives par défaut, reprises du contour dessiné s'il y en a un.
   // svelte-ignore state_referenced_locally
@@ -370,7 +375,21 @@
       {/if}
 
       {#if mode === 'vector'}
-        <Thumbnail3D {config} focus={focusLayers} {verdict} onopen={() => (mode = '3d')} />
+        <Inset
+          label="3D"
+          width={insetWidth}
+          onresize={(w) => (insetWidth = w)}
+          onswap={swapMode}
+          swapLabel="Mettre la 3D en grand"
+          ready={thumbnailReady}
+        >
+          <Thumbnail3D
+            {config}
+            focus={focusLayers}
+            {verdict}
+            onready={() => (thumbnailReady = true)}
+          />
+        </Inset>
         <div class="segmented view-side" role="radiogroup" aria-label="Vue vectorielle">
           {#each [{ value: 'front', label: 'Face' }, { value: 'side', label: 'Côté' }] as const as option (option.value)}
             <button
@@ -383,6 +402,22 @@
             </button>
           {/each}
         </div>
+      {:else}
+        <Inset
+          label={side === 'side' ? 'Vectoriel · côté' : 'Vectoriel'}
+          width={insetWidth}
+          onresize={(w) => (insetWidth = w)}
+          onswap={swapMode}
+          swapLabel="Mettre le vectoriel en grand"
+        >
+          <VectorView
+            {config}
+            focus={focusNodes}
+            {verdict}
+            {side}
+            onpick={(id) => (selected = id)}
+          />
+        </Inset>
       {/if}
 
       {#if current}

@@ -2,7 +2,8 @@
   /** Pictogrammes en trait du mode avancé (14 px, trait 1,4). */
   import type { NodeIcon } from './tree';
 
-  type Name = NodeIcon | 'chevron' | 'undo' | 'redo' | 'pointer' | 'back' | 'ok' | 'warn' | 'no';
+  type Name =
+    NodeIcon | 'chevron' | 'undo' | 'redo' | 'pointer' | 'back' | 'ok' | 'warn' | 'no' | 'swap';
   let { name }: { name: Name } = $props();
 </script>
 
@@ -22,6 +23,8 @@
     <path d="M8 2.4v4M8 9.6v4M2.4 8h4M9.6 8h4" />
   {:else if name === 'chevron'}
     <path d="m4.5 6.2 3.5 3.6 3.5-3.6" />
+  {:else if name === 'swap'}
+    <path d="M3 5.5h9.5L10 3M13 10.5H3.5L6 13" />
   {:else if name === 'undo'}
     <path d="M6 4 3 7l3 3M3 7h6.5a3.5 3.5 0 0 1 0 7H8" />
   {:else if name === 'redo'}

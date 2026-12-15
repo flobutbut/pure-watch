@@ -149,6 +149,12 @@ export class AdvancedStage {
     this.dirty = true;
   }
 
+  /** Orbite et zoom à la souris, sans déplacement latéral (pour la miniature). */
+  setOrbit(enabled: boolean): void {
+    this.controls.enabled = enabled;
+    this.controls.enablePan = false;
+  }
+
   /** Calque sous le pointeur (coordonnées dans le canvas), le verre mis à part. */
   pick(x: number, y: number): Layer | null {
     if (!this.model) return null;
