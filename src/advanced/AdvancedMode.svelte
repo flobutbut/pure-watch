@@ -25,6 +25,7 @@
   import { isOutlineShape, outlineOf, withOutline } from '../core/geometry/custom-shape';
   import type { VectorSide } from './vector';
   import Viewport3D from './Viewport3D.svelte';
+  import Thumbnail3D from './Thumbnail3D.svelte';
 
   let { catalog, config: initial }: { catalog: Catalog; config: WatchConfig } = $props();
 
@@ -362,11 +363,14 @@
           {side}
           outline={editedOutline}
           onoutline={(o) => commit(withOutline(config, o))}
+          profile={selected === 'case' || selected === 'lugs'}
+          onconfig={commit}
           onpick={(id) => (selected = id)}
         />
       {/if}
 
       {#if mode === 'vector'}
+        <Thumbnail3D {config} focus={focusLayers} {verdict} onopen={() => (mode = '3d')} />
         <div class="segmented view-side" role="radiogroup" aria-label="Vue vectorielle">
           {#each [{ value: 'front', label: 'Face' }, { value: 'side', label: 'Côté' }] as const as option (option.value)}
             <button
@@ -451,10 +455,9 @@
         <section class="section">
           <h3>Contour</h3>
           <p class="hint-text">
-            {outlineOf(config).nodes.length} nœuds, fixés par la forme {baseName.toLowerCase()} :
-            {side === 'front' && mode === 'vector'
-              ? 'glissez-les sur la montre.'
-              : 'passez en vue vectorielle de face pour les déplacer.'}
+            {outlineOf(config).nodes.length} nœuds, fixés par la forme {baseName.toLowerCase()}.
+            Glissez-les en vue vectorielle : de face pour le contour, de côté pour la hauteur et les
+            cornes.
           </p>
           {#each [{ key: 'vertical', label: 'Symétrie verticale' }, { key: 'horizontal', label: 'Symétrie horizontale' }] as const as axis (axis.key)}
             <label class="switch field-switch">

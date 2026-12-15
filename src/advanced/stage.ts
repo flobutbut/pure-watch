@@ -39,9 +39,13 @@ export class AdvancedStage {
   private frame = 0;
   private disposed = false;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    /** Miniature : pas de caméra à tourner, rendu plus léger. */
+    interactive = true,
+  ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, interactive ? 2 : 1.5));
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.setClearColor(0x000000, 0);
     this.scene.environment = studioEnvironment(this.renderer, studioScene());
@@ -55,6 +59,7 @@ export class AdvancedStage {
     this.controls.zoomSpeed = 0.6;
     this.controls.minDistance = 40;
     this.controls.maxDistance = 320;
+    this.controls.enabled = interactive;
     this.controls.addEventListener('change', () => (this.dirty = true));
     this.setView(24, 26);
 

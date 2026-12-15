@@ -43,6 +43,20 @@ test('le mode avancé part de la montre en cours et met le mouvement à l’épr
   await expect(page.getByRole('tree').getByText(/^Dessiné/)).toBeVisible();
   await page.getByRole('button', { name: 'Annuler' }).click();
 
+  // De côté, la hauteur ne descend pas sous celle qu'exige le calibre.
+  await page.getByRole('radio', { name: 'Côté' }).click();
+  const top = (await page.locator('[data-control="height"]').boundingBox())!;
+  await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++)
+    await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2 + i * 40);
+  await page.mouse.up();
+  await expect(page.locator('label.field.number', { hasText: 'H' }).locator('input')).toHaveValue(
+    '10 mm',
+  );
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await page.getByRole('radio', { name: 'Face' }).click();
+
   // Annuler rétablit la montre d'origine ; le retour au configurateur garde la montre modifiée.
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect(page.getByTestId('envelope-label')).toContainText('passe');

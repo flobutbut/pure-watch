@@ -9,6 +9,7 @@
   import { ENVELOPE_COLORS, GHOST_OPACITY } from './look';
   import type { NodeId } from './tree';
   import { sideDrawing, vectorDrawing, type VectorSide } from './vector';
+  import { profileControls, type ProfileControlId } from './profile';
 
   interface Props {
     config: WatchConfig;
@@ -22,12 +23,36 @@
     outline?: CaseOutline | null;
     /** Fin d'un glisser : le contour modifié. */
     onoutline?: (outline: CaseOutline) => void;
+    /** Nœuds du profil éditables (vue de côté, boîtier ou cornes sélectionnés). */
+    profile?: boolean;
+    /** Fin d'un glisser sur le profil : la montre modifiée. */
+    onconfig?: (config: WatchConfig) => void;
   }
-  let { config, focus, verdict, side, onpick, outline = null, onoutline }: Props = $props();
+  let {
+    config,
+    focus,
+    verdict,
+    side,
+    onpick,
+    outline = null,
+    onoutline,
+    profile = false,
+    onconfig,
+  }: Props = $props();
 
   // Pendant un glisser, la montre suit le contour en cours ; il n'est validé qu'au lâcher.
   let draft = $state.raw<CaseOutline | null>(null);
-  const shown = $derived(draft ? withOutline(config, draft) : config);
+  let profileDraft = $state.raw<WatchConfig | null>(null);
+  const shown = $derived(profileDraft ?? (draft ? withOutline(config, draft) : config));
+  const controls = $derived(side === 'side' && profile ? profileControls(shown) : []);
+  let profileDrag: { control: ProfileControlId; start: WatchConfig } | null = null;
+
+  function grabControl(event: PointerEvent, id: ProfileControlId) {
+    event.stopPropagation();
+    svg.setPointerCapture(event.pointerId);
+    profileDrag = { control: id, start: config };
+    dragged = false;
+  }
   const drawing = $derived(side === 'side' ? sideDrawing(shown) : vectorDrawing(shown));
   const editing = $derived(side === 'front' ? (draft ?? outline) : null);
   const R = $derived(config.case.diameterMm / 2);
@@ -59,6 +84,17 @@
   }
 
   function move(event: PointerEvent) {
+    if (profileDrag) {
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+        svg.getScreenCTM()!.inverse(),
+      );
+      const start = profileDrag.start;
+      const control = profileControls(start).find((c) => c.id === profileDrag!.control);
+      if (!control) return;
+      profileDraft = control.apply(start, -point.x, -point.y);
+      dragged = true;
+      return;
+    }
     if (!drag || !editing) return;
     const [px, py] = pointer(event);
     const [x, y, ix, iy, ox, oy] = drag.start;
@@ -86,6 +122,12 @@
   }
 
   function release() {
+    if (profileDrag) {
+      profileDrag = null;
+      if (profileDraft && dragged) onconfig?.(profileDraft);
+      profileDraft = null;
+      return;
+    }
     if (!drag) return;
     drag = null;
     if (draft && dragged) onoutline?.(draft);
@@ -149,6 +191,30 @@
       <path d={drawing.envelope.axis} />
     </g>
   {/if}
+  {#if controls.length}
+    <g class="nodes">
+      {#each controls as control (control.id)}
+        {#each control.points as [py, pz], k (k)}
+          <rect
+            class="node"
+            class:round-node={control.id === 'dome' || control.id === 'descent'}
+            data-testid="profile-node"
+            data-control={control.id}
+            x={-py - knob}
+            y={-pz - knob}
+            width={knob * 2}
+            height={knob * 2}
+            rx={control.id === 'dome' || control.id === 'descent' ? knob : 0}
+            role="presentation"
+            onpointerdown={(event) => grabControl(event, control.id)}
+          >
+            <title>{control.label}</title>
+          </rect>
+        {/each}
+      {/each}
+    </g>
+  {/if}
+
   {#if editing}
     <g class="nodes" style:--knob="{knob}px">
       {#each editing.nodes as node, i (i)}

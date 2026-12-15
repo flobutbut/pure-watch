@@ -23,6 +23,11 @@ const WALL_MM = 2.5;
 /** Cadran, aiguilles, cristal et fond au-dessus et au-dessous du calibre. */
 const STACK_MM = 4.5;
 
+/** Épaisseur minimale du boîtier pour loger ce calibre (cadran, aiguilles, verre et fond compris). */
+export function minThicknessMm(movement: MovementSpec): number | null {
+  return movement.heightMm === undefined ? null : Math.ceil((movement.heightMm + STACK_MM) * 2) / 2;
+}
+
 export type Fit = 'ok' | 'adapt' | 'check' | 'no';
 
 export interface MovementFit {
@@ -67,7 +72,7 @@ export function movementFit(
   const width = config.case.diameterMm * contourExtents(config.case.shape).min;
   if (width - 2 * WALL_MM < STANDARD_DIAL_MM)
     blocking.push(m.tooNarrow(len(STANDARD_DIAL_MM), len(STANDARD_DIAL_MM + 2 * WALL_MM)));
-  const thickness = Math.ceil((movement.heightMm + STACK_MM) * 2) / 2;
+  const thickness = minThicknessMm(movement)!;
   if (config.case.thicknessMm < thickness)
     blocking.push(m.tooThin(len(config.case.thicknessMm), len(thickness)));
 
