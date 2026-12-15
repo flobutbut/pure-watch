@@ -9,7 +9,8 @@
   import { ENVELOPE_COLORS, GHOST_OPACITY } from './look';
   import type { NodeId } from './tree';
   import { sideDrawing, vectorDrawing, type VectorSide } from './vector';
-  import { profileControls, type ProfileControlId } from './profile';
+  import { profileControls } from './profile';
+  import { lugControls } from './lug-plan';
 
   interface Props {
     config: WatchConfig;
@@ -25,7 +26,9 @@
     onoutline?: (outline: CaseOutline) => void;
     /** Nœuds du profil éditables (vue de côté, boîtier ou cornes sélectionnés). */
     profile?: boolean;
-    /** Fin d'un glisser sur le profil : la montre modifiée. */
+    /** Nœuds des cornes éditables (vue de face, boîtier ou cornes sélectionnés). */
+    lugs?: boolean;
+    /** Fin d'un glisser sur le profil ou les cornes : la montre modifiée. */
     onconfig?: (config: WatchConfig) => void;
   }
   let {
@@ -37,6 +40,7 @@
     outline = null,
     onoutline,
     profile = false,
+    lugs = false,
     onconfig,
   }: Props = $props();
 
@@ -44,10 +48,19 @@
   let draft = $state.raw<CaseOutline | null>(null);
   let profileDraft = $state.raw<WatchConfig | null>(null);
   const shown = $derived(profileDraft ?? (draft ? withOutline(config, draft) : config));
-  const controls = $derived(side === 'side' && profile ? profileControls(shown) : []);
-  let profileDrag: { control: ProfileControlId; start: WatchConfig } | null = null;
+  // Nœuds contraints : profil de côté, cornes de face. Chacun pilote un réglage existant.
+  const controlsOf = (c: WatchConfig) =>
+    side === 'side' ? (profile ? profileControls(c) : []) : lugs ? lugControls(c) : [];
+  const controls = $derived(controlsOf(shown));
+  /** Du dessin (mm, y vers le bas) au modèle : de côté X = -y, de face X = x. */
+  const toModel = (vx: number, vy: number): [number, number] =>
+    side === 'side' ? [-vx, -vy] : [vx, -vy];
+  const toDrawing = (mx: number, my: number): [number, number] =>
+    side === 'side' ? [-mx, -my] : [mx, -my];
+  const ROUND_CONTROLS = new Set(['dome', 'descent', 'lug-swell', 'lug-root']);
+  let profileDrag: { control: string; start: WatchConfig } | null = null;
 
-  function grabControl(event: PointerEvent, id: ProfileControlId) {
+  function grabControl(event: PointerEvent, id: string) {
     event.stopPropagation();
     svg.setPointerCapture(event.pointerId);
     profileDrag = { control: id, start: config };
@@ -89,9 +102,9 @@
         svg.getScreenCTM()!.inverse(),
       );
       const start = profileDrag.start;
-      const control = profileControls(start).find((c) => c.id === profileDrag!.control);
+      const control = controlsOf(start).find((c) => c.id === profileDrag!.control);
       if (!control) return;
-      profileDraft = control.apply(start, -point.x, -point.y);
+      profileDraft = control.apply(start, ...toModel(point.x, point.y));
       dragged = true;
       return;
     }
@@ -194,17 +207,19 @@
   {#if controls.length}
     <g class="nodes">
       {#each controls as control (control.id)}
-        {#each control.points as [py, pz], k (k)}
+        {#each control.points as [mx, my], k (k)}
+          {@const [vx, vy] = toDrawing(mx, my)}
+          {@const roundNode = ROUND_CONTROLS.has(control.id)}
           <rect
             class="node"
-            class:round-node={control.id === 'dome' || control.id === 'descent'}
+            class:round-node={roundNode}
             data-testid="profile-node"
             data-control={control.id}
-            x={-py - knob}
-            y={-pz - knob}
+            x={vx - knob}
+            y={vy - knob}
             width={knob * 2}
             height={knob * 2}
-            rx={control.id === 'dome' || control.id === 'descent' ? knob : 0}
+            rx={roundNode ? knob : 0}
             role="presentation"
             onpointerdown={(event) => grabControl(event, control.id)}
           >

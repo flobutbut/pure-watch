@@ -57,15 +57,29 @@ test('le mode avancé part de la montre en cours et met le mouvement à l’épr
   await page.getByRole('button', { name: 'Annuler' }).click();
   await page.getByRole('radio', { name: 'Face' }).click();
 
+  // De face, la pointe d'une corne règle le corne à corne ; Annuler le rétablit.
+  const lugToLug = page
+    .locator('label.field.number', { hasText: 'Corne à corne' })
+    .locator('input');
+  const before = await lugToLug.inputValue();
+  const lugTip = (await page.locator('[data-control="lug-tip"]').first().boundingBox())!;
+  await page.mouse.move(lugTip.x + lugTip.width / 2, lugTip.y + lugTip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(lugTip.x + lugTip.width / 2, lugTip.y - 20, { steps: 5 });
+  await page.mouse.up();
+  await expect(lugToLug).not.toHaveValue(before);
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await expect(lugToLug).toHaveValue(before);
+
   // L'encart s'agrandit à la poignée et intervertit les deux vues.
   const inset = page.getByTestId('inset');
-  const before = (await inset.boundingBox())!;
+  const insetBefore = (await inset.boundingBox())!;
   const grip = (await page.getByLabel("Agrandir l'encart").boundingBox())!;
   await page.mouse.move(grip.x + 7, grip.y + 7);
   await page.mouse.down();
   await page.mouse.move(grip.x + 107, grip.y + 7, { steps: 5 });
   await page.mouse.up();
-  expect((await inset.boundingBox())!.width).toBeGreaterThan(before.width + 50);
+  expect((await inset.boundingBox())!.width).toBeGreaterThan(insetBefore.width + 50);
   await page.getByRole('button', { name: 'Mettre la 3D en grand' }).click();
   await expect(page.getByRole('radio', { name: '3D' })).toHaveAttribute('aria-checked', 'true');
   await expect(inset.locator('svg.vector')).toBeVisible();

@@ -369,6 +369,7 @@
           outline={editedOutline}
           onoutline={(o) => commit(withOutline(config, o))}
           profile={selected === 'case' || selected === 'lugs'}
+          lugs={selected === 'case' || selected === 'lugs'}
           onconfig={commit}
           onpick={(id) => (selected = id)}
         />
@@ -491,8 +492,9 @@
           <h3>Contour</h3>
           <p class="hint-text">
             {outlineOf(config).nodes.length} nœuds, fixés par la forme {baseName.toLowerCase()}.
-            Glissez-les en vue vectorielle : de face pour le contour, de côté pour la hauteur et les
-            cornes.
+            Glissez-les en vue vectorielle : de face pour le contour et les cornes, de côté pour la
+            hauteur et la descente des cornes. Les quatre cornes restent identiques ; leur écart
+            suit le bracelet.
           </p>
           {#each [{ key: 'vertical', label: 'Symétrie verticale' }, { key: 'horizontal', label: 'Symétrie horizontale' }] as const as axis (axis.key)}
             <label class="switch field-switch">

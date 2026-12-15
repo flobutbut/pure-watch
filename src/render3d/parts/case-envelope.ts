@@ -1384,3 +1384,24 @@ export function computeEnvelope(config: WatchConfig, d: WatchDimensions): Envelo
   }
   return { key, meshes, drilling };
 }
+
+/**
+ * Plan view of the lug at 12 h on the 3 h side (x > 0, y > 0), as the envelope draws it:
+ * its sides at each height, its tip radius and its outer root fillet. Null without lugs.
+ */
+export function lugPlan(config: WatchConfig, d: WatchDimensions) {
+  const e = extensions(config, d).find((extension) => extension.part === 'lugs');
+  if (!e) return null;
+  const sides = (y: number) => extensionSides(e, y);
+  const atTip = sides(e.tip);
+  return {
+    inner: e.inner,
+    outer: e.outer,
+    start: e.start,
+    tip: e.tip,
+    taperStart: e.taperStart,
+    blend: e.blend,
+    tipRadius: Math.min(e.tipRadius, (atTip.outer - atTip.inner) * 0.45, (e.tip - e.start) * 0.45),
+    sides,
+  };
+}
